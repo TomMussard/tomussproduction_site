@@ -34,6 +34,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
      Tout est préfixé .ind- pour ne rien casser ailleurs.
   ──────────────────────────────────────────────────────────────────────── */
 
+  /* Une règle d'auteur avec display: écrase le [hidden] du navigateur. */
+  [hidden] { display: none !important; }
+
   .ind-head {
     padding: 160px var(--gutter) 48px;
     max-width: var(--max);
@@ -227,6 +230,73 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .ind-cta-fallback { color: var(--fg-faint); font-size: 14px; }
   .ind-cta-fallback a { color: var(--accent); text-decoration: none; }
 
+  /* ── Easter egg ── */
+  .ind-egg-hint {
+    display: block;
+    margin: 26px auto 0;
+    background: none;
+    border: 0;
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: rgba(244, 239, 230, .20);
+    cursor: pointer;
+    transition: color .4s var(--ease);
+  }
+  .ind-egg-hint:hover { color: var(--accent-dim); }
+
+  .ind-egg {
+    max-width: var(--max);
+    margin: 28px auto 0;
+    padding: 0 var(--gutter);
+  }
+  .ind-egg-inner {
+    border: 1px solid var(--accent-dim);
+    background: linear-gradient(180deg, rgba(31,165,255,.07), transparent 70%), var(--bg-2);
+    padding: clamp(28px, 5vw, 56px);
+    text-align: center;
+    animation: egg-in .7s var(--ease) both;
+  }
+  @keyframes egg-in {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: none; }
+  }
+  .ind-egg-mot {
+    font-family: var(--f-display);
+    font-size: clamp(42px, 10vw, 118px);
+    line-height: .92;
+    text-transform: uppercase;
+    color: var(--accent);
+    letter-spacing: .01em;
+  }
+  .ind-egg-sub {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    margin-top: 16px;
+  }
+  .ind-egg-date {
+    font-family: var(--f-display);
+    font-size: clamp(20px, 3.4vw, 32px);
+    text-transform: uppercase;
+    margin-top: 22px;
+  }
+
+  /* état "résolu" de la grille */
+  .ind-cell.solved {
+    border-color: var(--accent-dim);
+    animation: cell-pop .5s var(--ease) both;
+  }
+  @keyframes cell-pop {
+    0%   { transform: none; }
+    45%  { transform: translateY(-7px) scale(1.04); border-color: var(--accent); }
+    100% { transform: none; }
+  }
+  .ind-cell.solved .lock { color: var(--accent-dim); }
+
   @media (max-width: 860px) {
     .ind-head { grid-template-columns: 1fr; gap: 32px; padding-top: 128px; }
   }
@@ -273,7 +343,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="ind-sec-c" id="ind-compte">—</div>
   </div>
   <div class="ind-grid" id="ind-grille"></div>
+
+  <button type="button" class="ind-egg-hint" id="ind-egg-hint">⌨ tape ta réponse</button>
+  <label class="sr-only" for="ind-egg-input">Ta réponse</label>
+  <input class="sr-only" id="ind-egg-input" type="text" autocomplete="off"
+         autocorrect="off" autocapitalize="characters" spellcheck="false" />
 </section>
+
+<div class="ind-egg" id="ind-egg" hidden>
+  <div class="ind-egg-inner">
+    <div class="ind-egg-mot">CUT'Z CUP</div>
+    <div class="ind-egg-sub">Tu as trouvé avant les autres</div>
+    <div class="ind-egg-date">Révélation le 25 décembre, 18h00</div>
+  </div>
+</div>
 
 <div class="ind-cta">
   <div class="ind-cta-inner">
@@ -367,6 +450,65 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   }
   tic();
   setInterval(tic, 1000);
+
+  /* ──────────────────────────────────────────────────────────────────────────
+     EASTER EGG
+     Taper la réponse n'importe où sur la page la déclenche. Pas de champ
+     visible. Sur mobile, le petit texte sous la grille ouvre le clavier.
+     REPONSES accepte plusieurs orthographes — ajoute-en si besoin.
+  ────────────────────────────────────────────────────────────────────────── */
+  const REPONSES = ['CUTZCUP', 'LACUTZCUP', 'CUTSCUP', 'CUTZCOUPE'];
+
+  const egg      = document.getElementById('ind-egg');
+  const eggHint  = document.getElementById('ind-egg-hint');
+  const eggInput = document.getElementById('ind-egg-input');
+  let   trouve   = false;
+  let   tampon   = '';
+
+  const nettoie = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+  function revele() {
+    if (trouve) return;
+    trouve = true;
+
+    egg.hidden = false;
+    eggHint.textContent = '✓ trouvé';
+    eggHint.style.color = 'var(--accent)';
+    eggHint.disabled = true;
+
+    /* les cases s'allument une par une */
+    document.querySelectorAll('.ind-cell').forEach((c, i) => {
+      setTimeout(() => c.classList.add('solved'), i * 45);
+    });
+
+    /* bourrasque de neige, si l'overlay tourne */
+    if (typeof window.snowBurst === 'function') {
+      window.snowBurst(150);
+      setTimeout(() => window.snowBurst(90), 700);
+    }
+
+    if (window.gtag) gtag('event', 'indice_resolu', { page: 'indices' });
+
+    setTimeout(() => egg.scrollIntoView({ behavior: 'smooth', block: 'center' }), 420);
+  }
+
+  function teste(txt) {
+    const n = nettoie(txt);
+    if (REPONSES.some(r => n.endsWith(r))) revele();
+  }
+
+  /* frappe au clavier, n'importe où sur la page */
+  document.addEventListener('keydown', e => {
+    if (trouve) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key.length !== 1) return;
+    tampon = (tampon + e.key).slice(-24);
+    teste(tampon);
+  });
+
+  /* mobile : le texte ouvre le clavier sur un champ invisible */
+  eggHint.addEventListener('click', () => { if (!trouve) eggInput.focus(); });
+  eggInput.addEventListener('input', e => { if (!trouve) teste(e.target.value); });
 </script>
 </body>
 </html>

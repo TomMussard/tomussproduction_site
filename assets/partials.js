@@ -167,6 +167,15 @@ window.injectChrome = function(active) {
   if (footerMount) footerMount.outerHTML = window.renderFooter();
   injectBanner();
 
+  // ── Overlay de neige (saisonnier — voir assets/snow.js) ───────────────────
+  if (!document.getElementById('tp-neige-src')) {
+    const s = document.createElement('script');
+    s.id = 'tp-neige-src';
+    s.src = 'assets/snow.js';
+    s.defer = true;
+    document.body.appendChild(s);
+  }
+
   // ── Bouton retour en haut ─────────────────────────────────────────────────
   const btt = document.createElement('button');
   btt.id = 'back-to-top';

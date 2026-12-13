@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-TRVNJ7FQ');</script>
+<!-- End Google Tag Manager -->
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-MW53QBWFB2"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-MW53QBWFB2');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Les indices — Calendrier de l'Avent — Tomuss Production</title>
+<meta name="description" content="Tous les indices cachés dans le calendrier de l'Avent de Tomuss Production. Un indice par épisode, la révélation le 25 décembre." />
+<meta property="og:title" content="Les indices — Calendrier de l'Avent" />
+<meta property="og:description" content="Un indice caché dans chaque épisode. Mis bout à bout, ils donnent une seule réponse. Révélation le 25 décembre." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://tomussproduction.fr/indices.html" />
+<meta property="og:image" content="https://tomussproduction.fr/uploads/bg-hero.jpg" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" type="image/png" href="uploads/Plan de travail 5logotest.png" />
+<link rel="stylesheet" href="assets/shared.css" />
+<style>
+  /* ────────────────────────────────────────────────────────────────────────
+     PAGE INDICES — s'appuie sur assets/shared.css (tokens, grain, nav, footer)
+     Tout est préfixé .ind- pour ne rien casser ailleurs.
+  ──────────────────────────────────────────────────────────────────────── */
+
+  .ind-head {
+    padding: 160px var(--gutter) 48px;
+    max-width: var(--max);
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 80px;
+    align-items: end;
+  }
+  .ind-head h1 {
+    font-family: var(--f-display);
+    font-size: clamp(56px, 11vw, 150px);
+    line-height: .86;
+    letter-spacing: .01em;
+    text-transform: uppercase;
+  }
+  .ind-head h1 em { font-style: normal; color: var(--accent); }
+  .ind-head .lede {
+    color: var(--fg-dim);
+    font-size: clamp(15px, 1.5vw, 18px);
+    max-width: 44ch;
+  }
+  .ind-head .meta {
+    margin-top: 18px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ind-head .meta span {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    border: 1px solid var(--line);
+    padding: 6px 11px;
+  }
+
+  /* ── Compte à rebours ── */
+  .ind-cd {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+  }
+  .ind-cd-inner {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 26px 0;
+  }
+  .ind-cd-lab {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    margin-bottom: 14px;
+  }
+  .ind-cd-row { display: flex; gap: clamp(20px, 5vw, 64px); flex-wrap: wrap; }
+  .ind-cd-u { min-width: 0; }
+  .ind-cd-n {
+    font-family: var(--f-display);
+    font-size: clamp(34px, 7vw, 62px);
+    line-height: 1;
+  }
+  .ind-cd-n.live { color: var(--accent); }
+  .ind-cd-s {
+    font-family: var(--f-mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    margin-top: 6px;
+  }
+
+  /* ── Grille des 25 cases ── */
+  .ind-sec {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 72px var(--gutter) 0;
+  }
+  .ind-sec-h {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+  }
+  .ind-sec-t {
+    font-family: var(--f-display);
+    font-size: clamp(24px, 3.4vw, 38px);
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .ind-sec-c {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+
+  .ind-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  }
+  .ind-cell {
+    position: relative;
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: transform .25s var(--ease), border-color .25s var(--ease);
+  }
+  .ind-cell .d {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .04em;
+    color: var(--fg-faint);
+  }
+  .ind-cell.on { border-color: var(--line-strong); }
+  .ind-cell.on .d { color: var(--accent); }
+  .ind-cell.on:hover { transform: translateY(-3px); border-color: var(--accent-dim); }
+  .ind-cell .v {
+    font-family: var(--f-display);
+    font-size: clamp(44px, 9vw, 64px);
+    line-height: 1;
+    color: var(--fg);
+  }
+  .ind-cell .w {
+    font-family: var(--f-display);
+    font-size: clamp(17px, 3vw, 23px);
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 0 12px;
+    line-height: 1.1;
+    color: var(--fg);
+  }
+  .ind-cell.off { background: var(--bg-2); }
+  .ind-cell.off .lock {
+    font-family: var(--f-display);
+    font-size: 30px;
+    color: rgba(244, 239, 230, .12);
+  }
+
+  /* ── Bloc final ── */
+  .ind-cta {
+    max-width: var(--max);
+    margin: 72px auto 0;
+    padding: 0 var(--gutter);
+  }
+  .ind-cta-inner {
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    padding: clamp(28px, 5vw, 56px);
+  }
+  .ind-cta h2 {
+    font-family: var(--f-display);
+    font-size: clamp(28px, 5vw, 52px);
+    text-transform: uppercase;
+    line-height: 1;
+    margin-bottom: 16px;
+  }
+  .ind-cta h2 em { font-style: normal; color: var(--accent); }
+  .ind-cta p {
+    color: var(--fg-dim);
+    max-width: 54ch;
+    margin-bottom: 28px;
+  }
+  .ind-btn {
+    display: inline-block;
+    font-family: var(--f-mono);
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    background: var(--accent);
+    color: #04141f;
+    padding: 15px 28px;
+    text-decoration: none;
+    transition: transform .25s var(--ease);
+  }
+  .ind-btn:hover { transform: translateY(-2px); }
+  .ind-cta-fallback { color: var(--fg-faint); font-size: 14px; }
+  .ind-cta-fallback a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 860px) {
+    .ind-head { grid-template-columns: 1fr; gap: 32px; padding-top: 128px; }
+  }
+</style>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TRVNJ7FQ"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<div class="curtain"></div>
+<div id="nav-mount"></div>
+
+<header class="ind-head fade-up">
+  <div class="left">
+    <h1>LES<br>INDICES<em>.</em></h1>
+  </div>
+  <div class="right">
+    <p class="lede">Un indice caché dans chaque épisode du calendrier de l'Avent. Mis bout à bout, ils donnent une seule et même réponse. Tout est révélé le 25 décembre.</p>
+    <div class="meta">
+      <span>25 épisodes</span>
+      <span>1 indice par jour</span>
+      <span>Révélation le 25/12</span>
+    </div>
+  </div>
+</header>
+
+<div class="ind-cd">
+  <div class="ind-cd-inner">
+    <div class="ind-cd-lab">Révélation dans</div>
+    <div class="ind-cd-row">
+      <div class="ind-cd-u"><div class="ind-cd-n" id="cdj">—</div><div class="ind-cd-s">Jours</div></div>
+      <div class="ind-cd-u"><div class="ind-cd-n" id="cdh">—</div><div class="ind-cd-s">Heures</div></div>
+      <div class="ind-cd-u"><div class="ind-cd-n" id="cdm">—</div><div class="ind-cd-s">Minutes</div></div>
+      <div class="ind-cd-u"><div class="ind-cd-n live" id="cds">—</div><div class="ind-cd-s">Secondes</div></div>
+    </div>
+  </div>
+</div>
+
+<section class="ind-sec">
+  <div class="ind-sec-h">
+    <h2 class="ind-sec-t">Les 25 cases</h2>
+    <div class="ind-sec-c" id="ind-compte">—</div>
+  </div>
+  <div class="ind-grid" id="ind-grille"></div>
+</section>
+
+<div class="ind-cta">
+  <div class="ind-cta-inner">
+    <h2>Tu crois avoir <em>trouvé&nbsp;?</em></h2>
+    <p>Ne le mets pas en commentaire. Viens le dire sur le Discord — c'est là que ça se passe, et c'est là que les premiers seront prévenus avant tout le monde.</p>
+    <a class="ind-btn" id="ind-discord" href="#" target="_blank" rel="noopener" hidden>Rejoindre le Discord ↗</a>
+    <p class="ind-cta-fallback" id="ind-fallback" hidden>Le lien arrive. En attendant, passe par <a href="https://www.instagram.com/tomussprod" target="_blank" rel="noopener">@tomussprod</a>.</p>
+  </div>
+</div>
+
+<div style="height: 100px;"></div>
+<div id="footer-mount"></div>
+
+<script src="assets/partials.js"></script>
+<script src="assets/shared.js"></script>
+<script>
+  window.injectChrome('indices');
+
+  /* ──────────────────────────────────────────────────────────────────────────
+     INDICES — À MODIFIER
+     Une ligne par indice déjà donné. Mets le bon numéro de jour dans "jour".
+     "type" : "lettre" pour une lettre seule, "mot" pour un mot court.
+     Pour l'indice du jour, tu ajoutes une ligne. C'est tout.
+  ────────────────────────────────────────────────────────────────────────── */
+  const INDICES = [
+    { jour: 1,  type: 'mot',    valeur: 'Trophée' },
+    { jour: 2,  type: 'mot',    valeur: 'Stream'  },
+    { jour: 3,  type: 'lettre', valeur: 'C' },
+    { jour: 4,  type: 'lettre', valeur: 'U' },
+    { jour: 5,  type: 'lettre', valeur: 'P' },
+    { jour: 6,  type: 'lettre', valeur: 'Z' },
+    { jour: 7,  type: 'lettre', valeur: 'T' }
+  ];
+
+  /* Lien d'invitation Discord */
+  const DISCORD = 'https://discord.gg/TON-LIEN';
+
+  /* Date et heure de la révélation */
+  const REVEAL = new Date('2026-12-25T18:00:00+01:00');
+  /* ═══════════════════ fin de la zone à modifier ═══════════════════ */
+
+  /* Tant que le lien Discord n'est pas renseigné, on n'affiche pas un bouton mort. */
+  const lien     = document.getElementById('ind-discord');
+  const fallback = document.getElementById('ind-fallback');
+  const lienPret = DISCORD && !/TON-LIEN/.test(DISCORD);
+  if (lienPret) { lien.href = DISCORD; lien.hidden = false; }
+  else { fallback.hidden = false; }
+
+  const parJour = new Map(INDICES.map(i => [i.jour, i]));
+  const grille  = document.getElementById('ind-grille');
+  let donnes = 0;
+
+  for (let j = 1; j <= 25; j++) {
+    const ind  = parJour.get(j);
+    const cell = document.createElement('div');
+    cell.className = 'ind-cell ' + (ind ? 'on' : 'off');
+
+    const d = document.createElement('span');
+    d.className = 'd';
+    d.textContent = String(j).padStart(2, '0');
+    cell.appendChild(d);
+
+    if (ind) {
+      donnes++;
+      const v = document.createElement('span');
+      v.className = ind.type === 'lettre' ? 'v' : 'w';
+      v.textContent = ind.valeur;
+      cell.appendChild(v);
+    } else {
+      const l = document.createElement('span');
+      l.className = 'lock';
+      l.textContent = '?';
+      cell.appendChild(l);
+    }
+    grille.appendChild(cell);
+  }
+
+  document.getElementById('ind-compte').textContent =
+    donnes + ' donné' + (donnes > 1 ? 's' : '') + ' · ' + (25 - donnes) + ' à venir';
+
+  function tic() {
+    const ms  = REVEAL - new Date();
+    const set = (id, n) => document.getElementById(id).textContent =
+      String(Math.max(0, n)).padStart(2, '0');
+    if (ms <= 0) { ['cdj','cdh','cdm','cds'].forEach(i => set(i, 0)); return; }
+    const s = Math.floor(ms / 1000);
+    set('cdj', Math.floor(s / 86400));
+    set('cdh', Math.floor(s / 3600) % 24);
+    set('cdm', Math.floor(s / 60) % 60);
+    set('cds', s % 60);
+  }
+  tic();
+  setInterval(tic, 1000);
+</script>
+</body>
+</html>

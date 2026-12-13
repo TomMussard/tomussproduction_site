@@ -51,6 +51,7 @@ window.renderNav = function(active) {
     { key: 'shop',     label: 'Shop',        href: 'shop.html' },
     { key: 'about',    label: 'Studio',      href: 'about.html' },
     { key: 'actus',    label: 'Actus',       href: 'actu.html' },
+    { key: 'indices',  label: '🎄 Indices',  href: 'indices.html' },
   ];
   return `
     <nav class="nav">

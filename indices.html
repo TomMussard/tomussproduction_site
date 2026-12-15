@@ -38,68 +38,60 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   [hidden] { display: none !important; }
 
   .ind-head {
-    padding: 160px var(--gutter) 48px;
+    padding: 150px var(--gutter) 10px;
     max-width: var(--max);
     margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    gap: 80px;
-    align-items: end;
+  }
+  .ind-kicker {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+    margin-bottom: 18px;
   }
   .ind-head h1 {
     font-family: var(--f-display);
-    font-size: clamp(56px, 11vw, 150px);
-    line-height: .86;
+    font-size: clamp(34px, 6vw, 62px);
+    line-height: .92;
     letter-spacing: .01em;
     text-transform: uppercase;
+    color: var(--fg-dim);
   }
   .ind-head h1 em { font-style: normal; color: var(--accent); }
+  .ind-when {
+    font-family: var(--f-display);
+    font-size: clamp(19px, 2.6vw, 28px);
+    text-transform: uppercase;
+    margin-top: 26px;
+  }
+  .ind-when em { font-style: normal; color: var(--accent); }
   .ind-head .lede {
     color: var(--fg-dim);
     font-size: clamp(15px, 1.5vw, 18px);
-    max-width: 44ch;
-  }
-  .ind-head .meta {
-    margin-top: 18px;
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .ind-head .meta span {
-    font-family: var(--f-mono);
-    font-size: 11px;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--fg-faint);
-    border: 1px solid var(--line);
-    padding: 6px 11px;
+    max-width: 52ch;
+    margin-top: 14px;
   }
 
   /* ── Compte à rebours ── */
   .ind-cd {
     max-width: var(--max);
     margin: 0 auto;
-    padding: 0 var(--gutter);
+    padding: 0 var(--gutter) 40px;
   }
-  .ind-cd-inner {
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    padding: 26px 0;
+  .ind-cd-inner { padding: 0; }
+  .ind-cd-row {
+    display: flex;
+    gap: clamp(14px, 4vw, 52px);
+    flex-wrap: wrap;
+    align-items: flex-start;
   }
-  .ind-cd-lab {
-    font-family: var(--f-mono);
-    font-size: 11px;
-    letter-spacing: .18em;
-    text-transform: uppercase;
-    color: var(--fg-faint);
-    margin-bottom: 14px;
-  }
-  .ind-cd-row { display: flex; gap: clamp(20px, 5vw, 64px); flex-wrap: wrap; }
   .ind-cd-u { min-width: 0; }
   .ind-cd-n {
     font-family: var(--f-display);
-    font-size: clamp(34px, 7vw, 62px);
-    line-height: 1;
+    font-size: clamp(62px, 17vw, 168px);
+    line-height: .84;
+    letter-spacing: -.01em;
   }
   .ind-cd-n.live { color: var(--accent); }
   .ind-cd-s {
@@ -108,7 +100,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     letter-spacing: .16em;
     text-transform: uppercase;
     color: var(--fg-faint);
-    margin-top: 6px;
+    margin-top: 14px;
   }
 
   /* ── Grille des 25 cases ── */
@@ -375,28 +367,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <div id="nav-mount"></div>
 
 <header class="ind-head fade-up">
-  <div class="left">
-    <h1>LES<br>INDICES<em>.</em></h1>
-  </div>
-  <div class="right">
-    <p class="lede">Un indice caché dans chaque épisode du calendrier de l'Avent. Mis bout à bout, ils donnent une seule et même réponse. Tout est révélé le 25 décembre.</p>
-    <div class="meta">
-      <span>25 épisodes</span>
-      <span>1 indice par jour</span>
-      <span>Révélation le 25/12</span>
-    </div>
-  </div>
+  <p class="ind-kicker">Calendrier de l'Avent — Tomuss Production</p>
+  <h1>Révélation <em>dans</em></h1>
 </header>
 
-<div class="ind-cd">
+<div class="ind-cd fade-up">
   <div class="ind-cd-inner">
-    <div class="ind-cd-lab">Révélation dans</div>
     <div class="ind-cd-row">
       <div class="ind-cd-u"><div class="ind-cd-n" id="cdj">—</div><div class="ind-cd-s">Jours</div></div>
       <div class="ind-cd-u"><div class="ind-cd-n" id="cdh">—</div><div class="ind-cd-s">Heures</div></div>
       <div class="ind-cd-u"><div class="ind-cd-n" id="cdm">—</div><div class="ind-cd-s">Minutes</div></div>
       <div class="ind-cd-u"><div class="ind-cd-n live" id="cds">—</div><div class="ind-cd-s">Secondes</div></div>
     </div>
+    <p class="ind-when">Le 25 décembre, <em>18h00</em></p>
+    <p class="lede">Un indice caché dans chaque épisode. Mis bout à bout, ils donnent une seule et même réponse.</p>
   </div>
 </div>
 

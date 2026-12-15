@@ -277,6 +277,37 @@ ul.liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
 footer{position:relative;z-index:2;max-width:900px;margin:0 auto;
   padding:8px var(--gd) 26px var(--g);font-size:11px;color:var(--fg-faint);font-family:var(--f-m)}
 
+/* ─── le briefing du jour ─── */
+.brief{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px;
+  font-family:var(--f-m);font-size:12px;color:var(--fg-faint);letter-spacing:.03em}
+.brief b{font-family:var(--f-t);font-size:26px;letter-spacing:.05em;color:var(--fg);line-height:1}
+.brief .ech{color:var(--or)}
+.brief .ech.chaud{color:var(--rouge)}
+
+/* ─── ça arrive ─── */
+.suite{display:flex;flex-direction:column;gap:7px}
+.suite a{display:grid;grid-template-columns:52px 1fr auto;gap:11px;align-items:center;
+  background:var(--surface2);border:1px solid var(--line);border-radius:10px;
+  padding:11px 13px;cursor:pointer;text-decoration:none;color:inherit}
+.suite a:hover{border-color:var(--cyan)}
+.suite .q{font-family:var(--f-m);font-size:11.5px;font-weight:600;color:var(--or)}
+.suite .st{font-size:13.5px;line-height:1.3;overflow-wrap:anywhere;min-width:0}
+
+/* ─── la capture ─── */
+#plus{position:fixed;right:max(18px,env(safe-area-inset-right,0px));z-index:70;
+  bottom:calc(86px + var(--bas));width:54px;height:54px;border-radius:50%;
+  background:var(--cyan);color:#000;border:0;font-size:27px;line-height:1;font-weight:400;
+  box-shadow:0 10px 28px -8px rgba(0,239,255,.65)}
+#plus:active{transform:scale(.94)}
+@media(min-width:760px){ #plus{bottom:28px} }
+#capture{position:fixed;z-index:71;left:max(18px,env(safe-area-inset-left,0px));
+  right:max(18px,env(safe-area-inset-right,0px));bottom:calc(86px + var(--bas));
+  display:grid;grid-template-columns:1fr auto;gap:8px;
+  background:var(--surface);border:1px solid var(--cyan);border-radius:12px;padding:10px;
+  box-shadow:0 18px 50px -16px #000}
+@media(min-width:760px){ #capture{bottom:28px;left:auto;width:min(460px,70vw)} }
+#capture[hidden]{display:none}
+
 /* le petit mot qui passe */
 #mot{position:fixed;left:50%;transform:translateX(-50%) translateY(-24px);z-index:150;
   top:calc(14px + var(--haut));background:var(--surface);border:1px solid var(--line-fort);
@@ -319,7 +350,9 @@ footer{position:relative;z-index:2;max-width:900px;margin:0 auto;
 
   <!-- ─── AUJOURD'HUI ─── -->
   <section id="z-jour" class="on">
+    <div id="briefing"></div>
     <div id="auj-contenu"></div>
+    <div id="apres"></div>
 
     <div class="bloc">
       <h2>LA JOURNÉE</h2>
@@ -350,13 +383,15 @@ footer{position:relative;z-index:2;max-width:900px;margin:0 auto;
   <!-- ─── CONTENUS ─── -->
   <section id="z-contenus">
     <div class="bloc" id="bloc-graphe" hidden>
-      <h2>VIDÉO PAR VIDÉO</h2>
+      <h2 id="graphe-titre">VIDÉO PAR VIDÉO <span id="graphe-fl">−</span></h2>
       <p class="sous">Les trois plateformes sur la même échelle — c'est la comparaison qui parle, pas le chiffre</p>
-      <div class="barre">
-        <div class="etats" id="vue-graphe"></div>
-        <div class="leg" id="legende"></div>
+      <div id="graphe-corps">
+        <div class="barre">
+          <div class="etats" id="vue-graphe"></div>
+          <div class="leg" id="legende"></div>
+        </div>
+        <div id="graphe"></div>
       </div>
-      <div id="graphe"></div>
     </div>
 
     <div class="bloc">
@@ -420,6 +455,13 @@ footer{position:relative;z-index:2;max-width:900px;margin:0 auto;
 
 <footer id="pied">—</footer>
 </div>
+
+<!-- la capture : un bouton toujours là, depuis n'importe quel onglet -->
+<form id="capture" hidden>
+  <input id="cap-texte" type="text" placeholder="Une idée, vite…" maxlength="600" autocomplete="off" />
+  <button type="submit" class="btn">Garder</button>
+</form>
+<button id="plus" type="button" aria-label="Noter une idée">＋</button>
 
 <div id="mot"></div>
 
@@ -604,12 +646,103 @@ function peindreTout() {
   peindreProjets();
   peindreIdees();
   peindreAujContenu();
+  peindreBriefing();
+  peindreApres();
   const n = T.filter(t => !t.fait).length;
   const s = (x, mot) => x + ' ' + mot + (x > 1 ? 's' : '');
   $('pied').textContent = 'Tomuss Production · ' + s(C.length, 'contenu') + ' · '
     + s(P.length, 'projet') + ' · ' + s(I.length, 'idée') + ' · '
     + n + (n > 1 ? ' tâches ouvertes' : ' tâche ouverte');
 }
+
+/* ══════════════ LE BRIEFING ══════════════
+   Une ligne en haut qui répond à « on est où, il reste combien de temps ». */
+function peindreBriefing() {
+  const z = $('briefing');
+  if (!z) return;
+  z.innerHTML = '';
+  const b = el('div', 'brief');
+  const iso = aujIso();
+
+  const serie = C.find(c => c.jour === iso && c.serie);
+  if (serie) b.appendChild(el('b', null, etiquette(serie)));
+  b.appendChild(el('span', null, dateFr(iso)));
+
+  /* l'échéance la plus proche, quel que soit le projet : ça marche
+     pour la Cut'Z Cup en décembre comme pour n'importe quoi en mars */
+  const proche = P.filter(p => p.echeance && p.echeance >= iso && p.etat !== 'fini')
+                  .sort((x, y) => String(x.echeance).localeCompare(String(y.echeance)))[0];
+  if (proche) {
+    const d = Math.round((new Date(proche.echeance) - new Date(iso)) / 86400000);
+    const s = el('span', 'ech' + (d <= 3 ? ' chaud' : ''),
+      '· ' + (d === 0 ? "c'est aujourd'hui" : d === 1 ? 'demain' : 'dans ' + d + ' jours')
+      + ' : ' + proche.nom);
+    b.appendChild(s);
+  }
+
+  const aEcrire = C.filter(c => c.jour >= iso && !c.script).length;
+  if (aEcrire) b.appendChild(el('span', null, '· ' + aEcrire
+    + (aEcrire > 1 ? ' scripts à écrire' : ' script à écrire')));
+
+  z.appendChild(b);
+}
+
+/* ══════════════ CE QUI ARRIVE APRÈS ══════════════ */
+function peindreApres() {
+  const z = $('apres');
+  if (!z) return;
+  z.innerHTML = '';
+  const iso = aujIso();
+  const suite = C.filter(c => c.jour > iso).slice(0, 3);
+  if (!suite.length) return;
+
+  const bloc = el('div', 'bloc');
+  bloc.appendChild(el('h2', null, 'ÇA ARRIVE'));
+  bloc.appendChild(el('p', 'sous', 'Les trois prochaines — pour savoir ce qu\'il reste à préparer'));
+  const liste = el('div', 'suite');
+  suite.forEach(c => {
+    const E = ETATS[c.etat] || ETATS.idee;
+    const a = el('a');
+    a.href = '#';
+    a.appendChild(el('span', 'q', etiquette(c)));
+    a.appendChild(el('span', 'st', c.titre || 'Sans titre'));
+    const p = el('span', 'pastille', E.t); p.style.color = E.c;
+    a.appendChild(p);
+    a.onclick = e => { e.preventDefault(); ouvrirFiche(c.id); onglet('contenus'); };
+    liste.appendChild(a);
+  });
+  bloc.appendChild(liste);
+  z.appendChild(bloc);
+}
+
+/* ══════════════ LA CAPTURE ══════════════
+   Le geste le plus fréquent doit être le plus court : un bouton,
+   un champ, c'est gardé. Le tri vient plus tard. */
+$('plus').onclick = () => {
+  const f = $('capture');
+  f.hidden = !f.hidden;
+  $('plus').hidden = !f.hidden;
+  if (!f.hidden) $('cap-texte').focus();
+};
+$('capture').onsubmit = async e => {
+  e.preventDefault();
+  const texte = $('cap-texte').value.trim();
+  if (!texte) return;
+  const i = { id: neuf('i'), texte };
+  I.unshift(i);
+  $('cap-texte').value = '';
+  $('capture').hidden = true;
+  $('plus').hidden = false;
+  peindreIdees();
+  peindreTout();
+  const { error } = await sb.from('qg_idees').insert(i);
+  if (error) rate('Idée', error); else mot('Gardée dans la boîte', 'bien');
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('capture').hidden) {
+    $('capture').hidden = true; $('plus').hidden = false;
+  }
+});
 
 /* ══════════════ AUJOURD'HUI : le contenu du jour ══════════════ */
 function peindreAujContenu() {
@@ -998,6 +1131,21 @@ const NOM    = { ig_vues: 'Instagram', tt_vues: 'TikTok', yt_vues: 'YouTube' };
 const CLES   = ['ig_vues', 'tt_vues', 'yt_vues'];
 let vueGraphe = 'barres';
 
+/* le graphique se replie : certains soirs on vient pour les scripts,
+   pas pour les chiffres. Le choix est retenu. */
+$('graphe-titre').style.cursor = 'pointer';
+$('graphe-titre').onclick = () => {
+  const ferme = lire('qg_graphe') !== 'ferme';
+  ecrire('qg_graphe', ferme ? 'ferme' : 'ouvert');
+  appliquerPli();
+  if (!ferme) peindreGraphe();
+};
+function appliquerPli() {
+  const ferme = lire('qg_graphe') === 'ferme';
+  $('graphe-corps').hidden = ferme;
+  $('graphe-fl').textContent = ferme ? '+' : '−';
+}
+
 const svgEl = (t, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t);
   for (const k in a) e.setAttribute(k, a[k]); return e; };
 const courtNb = n => n >= 1000 ? (Math.round(n / 100) / 10 + 'k').replace('.', ',') : String(n);
@@ -1048,6 +1196,8 @@ function peindreGraphe() {
   const data = C.filter(c => total(c) > 0);
   bloc.hidden = data.length < 2;
   if (bloc.hidden) return;
+  appliquerPli();
+  if ($('graphe-corps').hidden) return;
 
   peindreVues();
   peindreLegende();

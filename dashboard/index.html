@@ -259,6 +259,7 @@ tr:hover td{background:rgba(244,239,230,.02);color:var(--fg);}
       <div class="nav-item" onclick="goTo('bandeau',this)"><span class="nav-icon">▬</span> Bandeau</div>
       <div class="nav-item" onclick="goTo('contenu',this)"><span class="nav-icon">▤</span> Contenu site</div>
       <div class="nav-item" onclick="goTo('discord',this)"><span class="nav-icon">◉</span> Discord</div>
+      <div class="nav-item" onclick="goTo('qg',this)"><span class="nav-icon">◇</span> QG</div>
       <div class="nav-item" onclick="goTo('indices',this)"><span class="nav-icon">🎄</span> Indices</div>
       <div class="nav-section-label" style="margin-top:12px">Liens</div>
       <a class="nav-item" href="https://analytics.google.com" target="_blank" rel="noopener"><span class="nav-icon">↗</span> Google Analytics</a>
@@ -831,6 +832,108 @@ tr:hover td{background:rgba(244,239,230,.02);color:var(--fg);}
       </div>
     </section>
 
+    <style>
+      /* ── QG ───────────────────────────────────────────────────────────── */
+      .qg-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+      .qg-bar label{font-size:12.5px;color:var(--fg-dim);margin:0}
+      .qg-bar input[type=time]{width:auto;min-width:108px;padding:7px 9px}
+      .qg-recap{font-size:12.5px;color:var(--fg-faint)}
+      .qg-add{display:grid;grid-template-columns:1fr 130px 90px auto;gap:8px;margin-bottom:18px}
+      .qg-add.solo{grid-template-columns:1fr auto}
+      @media(max-width:700px){ .qg-add{grid-template-columns:1fr 1fr;} .qg-add button{grid-column:1/-1} }
+      .qg-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+      .qg-t{display:grid;grid-template-columns:26px 22px 58px 1fr auto;gap:10px;align-items:center;
+        background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+      @media(max-width:700px){
+        .qg-t{grid-template-columns:26px 22px 58px 1fr;row-gap:7px}
+        .qg-t .qg-meta{grid-column:2/-1;justify-content:flex-start}
+      }
+      .qg-t.fait{opacity:.45}
+      .qg-t.fait .qg-txt{text-decoration:line-through}
+      .qg-t.drag{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+      .qg-grip{cursor:grab;color:var(--fg-faint);text-align:center;font-size:15px;line-height:1;
+        touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 0}
+      .qg-grip:hover{color:var(--accent)}
+      .qg-t.fait .qg-grip{visibility:hidden}
+      .qg-h{font-family:var(--f-mono,monospace);font-size:13px;color:var(--accent);cursor:pointer;
+        border-bottom:1px dashed transparent;white-space:nowrap}
+      .qg-h:hover{border-bottom-color:var(--accent)}
+      .qg-h.fixe{color:#fbbf24;font-weight:600}
+      .qg-h input{width:96px;padding:2px 4px;font-size:12px}
+      .qg-txt{font-size:14px;overflow-wrap:anywhere;line-height:1.4}
+      .qg-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .qg-fl{display:flex;flex-direction:column;gap:2px}
+      .qg-fl button{font:inherit;font-size:10px;line-height:1;padding:3px 6px;cursor:pointer;color:var(--fg-dim);
+        background:var(--bg);border:1px solid var(--line);border-radius:5px}
+      .qg-fl button:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}
+      .qg-fl button:disabled{opacity:.25;cursor:default}
+      .qg-pill{font-size:10px;letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;
+        border-radius:5px;padding:2px 6px;white-space:nowrap}
+      .qg-min{font-size:12px;color:var(--fg-faint);white-space:nowrap}
+      .qg-x{font:inherit;font-size:15px;line-height:1;background:none;border:0;color:var(--fg-faint);cursor:pointer;padding:2px 4px}
+      .qg-x:hover{color:#ef4444}
+      .qg-i{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;
+        background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+      .qg-i-txt{font-size:14px;overflow-wrap:anywhere;line-height:1.45}
+      .qg-i-d{font-size:11px;color:var(--fg-faint);display:block;margin-top:4px}
+    </style>
+
+    <section id="section-qg" class="section">
+      <div class="page-header">
+        <div class="page-header-inner">
+          <div>
+            <div class="page-title">QG</div>
+            <div class="page-subtitle" id="qg-sous">Ce qu'il y a à faire, dans l'ordre</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="qgCharger()">Rafraîchir</button>
+        </div>
+      </div>
+
+      <div class="page-body">
+        <div class="card" style="margin-bottom:24px">
+          <div class="card-header"><span class="card-title">Aujourd'hui</span></div>
+          <div style="padding:20px 24px 24px">
+
+            <div class="qg-bar">
+              <label for="qg-dispo">Je suis dispo à partir de</label>
+              <input id="qg-dispo" type="time" value="18:00" onchange="qgPeindre()" />
+              <span class="qg-recap" id="qg-recap"></span>
+            </div>
+
+            <form class="qg-add" onsubmit="qgAjouter(event)">
+              <input id="qg-texte" type="text" placeholder="Nouvelle tâche" maxlength="400" required />
+              <select id="qg-prio">
+                <option value="1">Urgent</option>
+                <option value="2" selected>Normal</option>
+                <option value="3">Plus tard</option>
+              </select>
+              <input id="qg-duree" type="number" min="5" step="5" value="30" aria-label="Durée en minutes" />
+              <button class="btn btn-primary" type="submit">Ajouter</button>
+            </form>
+
+            <ul class="qg-liste" id="qg-taches"></ul>
+            <div id="qg-vide" class="empty-state" style="display:none">
+              <div class="empty-icon">◇</div><div class="empty-text">Rien à faire</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Idées</span></div>
+          <div style="padding:20px 24px 24px">
+            <form class="qg-add solo" onsubmit="qgAjouterIdee(event)">
+              <input id="qg-idee" type="text" placeholder="Une idée qui passe" maxlength="600" required />
+              <button class="btn btn-primary" type="submit">Noter</button>
+            </form>
+            <ul class="qg-liste" id="qg-idees"></ul>
+            <div id="qg-vide-i" class="empty-state" style="display:none">
+              <div class="empty-icon">◇</div><div class="empty-text">Aucune idée notée</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="section-indices" class="section">
       <div class="page-header">
         <div class="page-header-inner">
@@ -964,6 +1067,222 @@ function goTo(name, el) {
   if (name === 'contenu' && !window._videosLoaded) { window._videosLoaded = true; loadSiteVideos(); }
   if (name === 'discord') { dcDemarrer(); }
   if (name === 'indices') { indDemarrer(); }
+  if (name === 'qg') { qgCharger(); }
+}
+
+// ─── QG : tâches et idées ─────────────────────────────────
+let qgT = [], qgI = [];
+
+const qgPad   = n => String(n).padStart(2, '0');
+const qgHhmm  = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return qgPad(Math.floor(m / 60)) + ':' + qgPad(m % 60); };
+const qgParseH = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim()); return m ? (+m[1] * 60 + +m[2]) : 18 * 60; };
+const QG_PRIO = { 1: { t: 'Urgent', c: '#ef4444' }, 2: { t: 'Normal', c: '#fbbf24' }, 3: { t: 'Plus tard', c: 'var(--fg-faint)' } };
+
+async function qgCharger() {
+  const [a, b] = await Promise.all([
+    sb.from('qg_taches').select('*').order('ordre'),
+    sb.from('qg_idees').select('*').order('created_at', { ascending: false })
+  ]);
+  if (a.error) { toast('Tâches : ' + a.error.message, 'error'); return; }
+  if (b.error) { toast('Idées : ' + b.error.message, 'error'); return; }
+  qgT = a.data || [];
+  qgI = b.data || [];
+  qgPeindre();
+  qgPeindreIdees();
+}
+
+function qgRestantes() {
+  return qgT.filter(t => !t.fait).sort((x, y) => (x.ordre - y.ordre) || String(x.id).localeCompare(String(y.id)));
+}
+
+function qgPeindre() {
+  const host = $('qg-taches');
+  host.innerHTML = '';
+  const reste  = qgRestantes();
+  const faites = qgT.filter(t => t.fait);
+  $('qg-vide').style.display = qgT.length ? 'none' : '';
+
+  let h = qgParseH($('qg-dispo').value), debut = h;
+  reste.forEach((t, i) => {
+    if (t.heure) h = qgParseH(t.heure);
+    host.appendChild(qgLigne(t, qgHhmm(h), !!t.heure, i, reste.length));
+    h += Number(t.duree) || 30;
+  });
+  faites.forEach(t => host.appendChild(qgLigne(t, null, false, -1, 0)));
+
+  const tot = h - debut;
+  $('qg-recap').textContent = reste.length
+    ? reste.length + (reste.length > 1 ? ' tâches · ' : ' tâche · ') + Math.floor(tot / 60) + 'h' + qgPad(tot % 60) + ' · fini vers ' + qgHhmm(h)
+    : '';
+  qgBrancherGlisser();
+}
+
+function qgLigne(t, heure, fixe, i, total) {
+  const li = document.createElement('li');
+  li.className = 'qg-t' + (t.fait ? ' fait' : '');
+  li.dataset.id = t.id;
+  const p = QG_PRIO[t.prio] || QG_PRIO[2];
+
+  const grip = document.createElement('span');
+  grip.className = 'qg-grip'; grip.textContent = '⠿'; grip.title = 'Déplacer';
+
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.checked = !!t.fait; cb.style.cssText = 'width:auto;margin:0;cursor:pointer';
+  cb.onchange = () => qgMaj(t.id, { fait: cb.checked });
+
+  const th = document.createElement('span');
+  th.className = 'qg-h' + (fixe ? ' fixe' : '');
+  th.textContent = heure || '';
+  if (!t.fait) {
+    th.title = "Toucher pour fixer l'heure";
+    th.onclick = () => {
+      if (th.querySelector('input')) return;
+      const inp = document.createElement('input');
+      inp.type = 'time'; inp.value = heure || '18:00';
+      th.textContent = ''; th.appendChild(inp); inp.focus();
+      inp.onchange = () => qgMaj(t.id, { heure: inp.value || null });
+      inp.onblur = () => qgPeindre();
+    };
+  }
+
+  const txt = document.createElement('span');
+  txt.className = 'qg-txt'; txt.textContent = t.texte;
+
+  const meta = document.createElement('span');
+  meta.className = 'qg-meta';
+  if (!t.fait) {
+    const fl = document.createElement('span');
+    fl.className = 'qg-fl';
+    const up = document.createElement('button'); up.type = 'button'; up.textContent = '▲'; up.disabled = i === 0;
+    const dn = document.createElement('button'); dn.type = 'button'; dn.textContent = '▼'; dn.disabled = i === total - 1;
+    up.onclick = () => qgDeplacer(t.id, -1);
+    dn.onclick = () => qgDeplacer(t.id, 1);
+    fl.append(up, dn); meta.appendChild(fl);
+  }
+  const pill = document.createElement('span');
+  pill.className = 'qg-pill'; pill.style.color = p.c; pill.textContent = p.t;
+  const min = document.createElement('span');
+  min.className = 'qg-min'; min.textContent = (Number(t.duree) || 30) + ' min';
+  const x = document.createElement('button');
+  x.type = 'button'; x.className = 'qg-x'; x.textContent = '×'; x.title = 'Supprimer';
+  x.onclick = () => qgSupprimer(t.id);
+  meta.append(pill, min, x);
+
+  li.append(grip, cb, th, txt, meta);
+  return li;
+}
+
+async function qgMaj(id, patch) {
+  const t = qgT.find(x => x.id === id); if (!t) return;
+  Object.assign(t, patch);
+  qgPeindre();
+  const { error } = await sb.from('qg_taches').update(patch).eq('id', id);
+  if (error) toast('Échec : ' + error.message, 'error');
+}
+
+async function qgSupprimer(id) {
+  qgT = qgT.filter(x => x.id !== id);
+  qgPeindre();
+  const { error } = await sb.from('qg_taches').delete().eq('id', id);
+  if (error) toast('Échec : ' + error.message, 'error');
+}
+
+async function qgDeplacer(id, sens) {
+  const reste = qgRestantes();
+  const i = reste.findIndex(t => t.id === id), j = i + sens;
+  if (i < 0 || j < 0 || j >= reste.length) return;
+  const tmp = reste[i]; reste[i] = reste[j]; reste[j] = tmp;
+  await qgEnregistrerOrdre(reste);
+}
+
+async function qgEnregistrerOrdre(liste) {
+  liste.forEach((t, n) => { t.ordre = (n + 1) * 10; });
+  qgPeindre();
+  const lignes = liste.map(t => ({ id: t.id, texte: t.texte, prio: t.prio, duree: t.duree, heure: t.heure, ordre: t.ordre, fait: t.fait }));
+  const { error } = await sb.from('qg_taches').upsert(lignes, { onConflict: 'id' });
+  if (error) toast('Ordre non enregistré : ' + error.message, 'error');
+}
+
+function qgBrancherGlisser() {
+  const host = $('qg-taches');
+  host.querySelectorAll('.qg-t').forEach(li => {
+    if (li.classList.contains('fait')) return;
+    const g = li.querySelector('.qg-grip');
+    if (!g) return;
+    g.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      li.classList.add('drag');
+      const bouge = ev => {
+        const sous = document.elementFromPoint(ev.clientX, ev.clientY);
+        const cible = sous && sous.closest('.qg-t');
+        if (!cible || cible === li || cible.classList.contains('fait')) return;
+        const r = cible.getBoundingClientRect();
+        cible.parentNode.insertBefore(li, ev.clientY > r.top + r.height / 2 ? cible.nextSibling : cible);
+      };
+      const fini = () => {
+        document.removeEventListener('pointermove', bouge);
+        document.removeEventListener('pointerup', fini);
+        document.removeEventListener('pointercancel', fini);
+        li.classList.remove('drag');
+        const ids = [...host.querySelectorAll('.qg-t')].filter(e => !e.classList.contains('fait')).map(e => e.dataset.id);
+        qgEnregistrerOrdre(ids.map(id => qgT.find(t => t.id === id)).filter(Boolean));
+      };
+      document.addEventListener('pointermove', bouge);
+      document.addEventListener('pointerup', fini);
+      document.addEventListener('pointercancel', fini);
+    });
+  });
+}
+
+async function qgAjouter(e) {
+  e.preventDefault();
+  const texte = $('qg-texte').value.trim(); if (!texte) return;
+  const t = {
+    id: 't-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    texte, prio: +$('qg-prio').value || 2, duree: +$('qg-duree').value || 30,
+    heure: null, ordre: (Math.max(0, ...qgT.map(x => x.ordre || 0)) + 10), fait: false
+  };
+  qgT.push(t); $('qg-texte').value = ''; qgPeindre();
+  const { error } = await sb.from('qg_taches').insert(t);
+  if (error) toast('Échec : ' + error.message, 'error');
+}
+
+function qgPeindreIdees() {
+  const host = $('qg-idees');
+  host.innerHTML = '';
+  $('qg-vide-i').style.display = qgI.length ? 'none' : '';
+  qgI.forEach(i => {
+    const li = document.createElement('li');
+    li.className = 'qg-i';
+    const t = document.createElement('div');
+    t.className = 'qg-i-txt'; t.textContent = i.texte;
+    const d = document.createElement('span');
+    d.className = 'qg-i-d';
+    d.textContent = i.created_at ? new Date(i.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+    t.appendChild(d);
+    const x = document.createElement('button');
+    x.type = 'button'; x.className = 'qg-x'; x.textContent = '×';
+    x.onclick = () => qgSupprimerIdee(i.id);
+    li.append(t, x);
+    host.appendChild(li);
+  });
+}
+
+async function qgAjouterIdee(e) {
+  e.preventDefault();
+  const texte = $('qg-idee').value.trim(); if (!texte) return;
+  const i = { id: 'i-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), texte };
+  qgI.unshift({ ...i, created_at: new Date().toISOString() });
+  $('qg-idee').value = ''; qgPeindreIdees();
+  const { error } = await sb.from('qg_idees').insert(i);
+  if (error) toast('Échec : ' + error.message, 'error');
+}
+
+async function qgSupprimerIdee(id) {
+  qgI = qgI.filter(x => x.id !== id);
+  qgPeindreIdees();
+  const { error } = await sb.from('qg_idees').delete().eq('id', id);
+  if (error) toast('Échec : ' + error.message, 'error');
 }
 
 // ─── INDICES DU CALENDRIER ────────────────────────────────

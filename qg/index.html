@@ -223,6 +223,34 @@ ul.liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
 .ch input{padding:8px 10px;font-family:var(--f-m);font-size:14px;text-align:right}
 .ch input.ch-l{font-size:10.5px;text-align:left;padding:6px 8px;color:var(--fg-faint)}
 
+/* ─── les graphiques ─── */
+#graphe{position:relative;overflow:hidden}
+#graphe svg{display:block;width:100%;height:auto;overflow:visible}
+.gr-grille{stroke:rgba(255,255,255,.07);stroke-width:1}
+.gr-axe{fill:var(--fg-faint);font-family:var(--f-m);font-size:9.5px}
+.gr-lab{fill:var(--fg-dim);font-family:var(--f-m);font-size:10.5px}
+.gr-lab tspan{fill:var(--fg-faint);font-size:9px}
+.gr-val{fill:var(--fg);font-family:var(--f-m);font-size:10.5px}
+.gr-b{cursor:pointer}
+.gr-b:hover rect, .gr-b.vu rect{filter:brightness(1.25)}
+.gr-nom{font-family:var(--f-m);font-size:10px;font-weight:600}
+.leg{display:flex;gap:12px;flex-wrap:wrap;margin-left:auto}
+.leg span{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--fg-dim)}
+.leg i{width:11px;height:11px;border-radius:3px;display:block}
+#bulle{position:absolute;z-index:5;pointer-events:none;background:var(--bg);
+  border:1px solid var(--line-fort);border-radius:8px;padding:7px 10px;font-size:11.5px;
+  white-space:nowrap;opacity:0;transition:opacity .12s;transform:translate(-50%,-115%)}
+#bulle.vu{opacity:1}
+#bulle b{font-family:var(--f-m)}
+.gr-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+.gr-tab th,.gr-tab td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}
+.gr-tab th{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-faint);font-weight:600}
+.gr-tab th:first-child,.gr-tab td:first-child{text-align:left}
+.gr-tab td{font-family:var(--f-m);color:var(--fg-dim)}
+.gr-tab td:first-child{font-family:var(--f-c);color:var(--fg);overflow-wrap:anywhere}
+.gr-tab td.tot{color:var(--fg);font-weight:600}
+.gr-rien{color:var(--fg-faint);font-size:13px;padding:16px 0;text-align:center}
+
 /* ─── ce qui marche ─── */
 .palm{border:1px solid rgba(0,239,255,.28);border-radius:12px;padding:13px 14px;margin-bottom:16px;
   background:linear-gradient(180deg,rgba(0,239,255,.055),transparent)}
@@ -321,6 +349,16 @@ footer{position:relative;z-index:2;max-width:900px;margin:0 auto;
 
   <!-- ─── CONTENUS ─── -->
   <section id="z-contenus">
+    <div class="bloc" id="bloc-graphe" hidden>
+      <h2>VIDÉO PAR VIDÉO</h2>
+      <p class="sous">Les trois plateformes sur la même échelle — c'est la comparaison qui parle, pas le chiffre</p>
+      <div class="barre">
+        <div class="etats" id="vue-graphe"></div>
+        <div class="leg" id="legende"></div>
+      </div>
+      <div id="graphe"></div>
+    </div>
+
     <div class="bloc">
       <h2>LES CONTENUS</h2>
       <p class="sous">Une fiche par vidéo : le hook, le script entier, et où elle en est</p>
@@ -507,7 +545,16 @@ function onglet(z) {
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('on', s.id === 'z-' + z));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.z === z));
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  /* le graphique se dessine en pixels : il lui faut la largeur réelle,
+     donc on le redessine une fois l'onglet visible */
+  if (z === 'contenus') requestAnimationFrame(() => peindreGraphe());
 }
+
+let attente = null;
+window.addEventListener('resize', () => {
+  clearTimeout(attente);
+  attente = setTimeout(() => { if ($('z-contenus').classList.contains('on')) peindreGraphe(); }, 180);
+});
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => onglet(b.dataset.z); });
 
 /* ══════════════ LES DONNÉES ══════════════ */
@@ -794,6 +841,7 @@ function ouvrirFiche(id) {
 
 function peindreContenus() {
   peindreFiltre();
+  peindreGraphe();
   peindrePalmares();
   const host = $('contenus');
   host.innerHTML = '';
@@ -925,6 +973,7 @@ function zoneChiffres(c) {
       const patch = {}; patch[r.k] = i.value === '' ? null : Math.max(0, parseInt(i.value, 10) || 0);
       majContenu(c.id, patch, true);
       peindrePalmares();
+      peindreGraphe();
     };
     b.append(t, i);
     if (r.u) {
@@ -938,6 +987,229 @@ function zoneChiffres(c) {
   });
   z.appendChild(g);
   return z;
+}
+
+/* ══════════════ LES GRAPHIQUES ══════════════
+   Couleurs vérifiées : écart suffisant pour un daltonien et contraste
+   au-dessus de 3:1 sur le fond sombre. Jamais la couleur toute seule :
+   il y a toujours la légende, et les chiffres exacts dans le tableau. */
+const TEINTE = { ig_vues: '#338ced', tt_vues: '#e76624', yt_vues: '#00a888' };
+const NOM    = { ig_vues: 'Instagram', tt_vues: 'TikTok', yt_vues: 'YouTube' };
+const CLES   = ['ig_vues', 'tt_vues', 'yt_vues'];
+let vueGraphe = 'barres';
+
+const svgEl = (t, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t);
+  for (const k in a) e.setAttribute(k, a[k]); return e; };
+const courtNb = n => n >= 1000 ? (Math.round(n / 100) / 10 + 'k').replace('.', ',') : String(n);
+const etiquette = c => (/avent/i.test(c.serie || '') ? 'J' + String(c.jour).slice(8).replace(/^0/, '')
+                                                    : dateFr(c.jour, true));
+
+function peindreLegende() {
+  const z = $('legende');
+  z.innerHTML = '';
+  CLES.forEach(k => {
+    const s = el('span');
+    const i = el('i'); i.style.background = TEINTE[k];
+    s.append(i, document.createTextNode(NOM[k]));
+    z.appendChild(s);
+  });
+}
+
+function peindreVues() {
+  const z = $('vue-graphe');
+  z.innerHTML = '';
+  [['barres', 'Vidéo par vidéo'], ['temps', 'Dans le temps'], ['tableau', 'Tableau']].forEach(([k, t]) => {
+    const b = el('button', vueGraphe === k ? 'on' : '', t);
+    b.type = 'button';
+    if (vueGraphe === k) b.style.color = 'var(--cyan)';
+    b.onclick = () => { vueGraphe = k; peindreGraphe(); };
+    z.appendChild(b);
+  });
+}
+
+function bulle(host) {
+  let b = host.querySelector('#bulle');
+  if (!b) { b = el('div'); b.id = 'bulle'; host.appendChild(b); }
+  return b;
+}
+function montrerBulle(host, x, y, html) {
+  const b = bulle(host);
+  b.innerHTML = html;
+  b.style.left = Math.min(Math.max(x, 60), host.clientWidth - 60) + 'px';
+  b.style.top = y + 'px';
+  b.classList.add('vu');
+}
+const cacherBulle = host => { const b = host.querySelector('#bulle'); if (b) b.classList.remove('vu'); };
+
+function peindreGraphe() {
+  const bloc = $('bloc-graphe');
+  const host = $('graphe');
+  if (!bloc || !host) return;
+  const data = C.filter(c => total(c) > 0);
+  bloc.hidden = data.length < 2;
+  if (bloc.hidden) return;
+
+  peindreVues();
+  peindreLegende();
+  host.innerHTML = '';
+  const recent = [...data].sort((a, b) => String(b.jour).localeCompare(String(a.jour)));
+  if (vueGraphe === 'tableau')      tableauChiffres(host, recent);
+  else if (vueGraphe === 'temps')   courbes(host, [...recent].reverse());
+  else                              barres(host, recent);
+}
+
+/* ─── barres groupées, une ligne par vidéo ─── */
+function barres(host, data) {
+  const W = Math.max(host.clientWidth || 320, 280);
+  const G = 54, D = 44, HT = 26;              /* gouttière gauche, marge droite, en-tête */
+  const BH = 9, ESP = 2, LIGNE = BH * 3 + ESP * 2 + 20;
+  const H = HT + data.length * LIGNE + 6;
+  const large = Math.max(W - G - D, 60);
+  const max = Math.max(...data.map(c => Math.max(...CLES.map(k => Number(c[k]) || 0))), 1);
+  const ech = v => (Number(v) || 0) / max * large;
+
+  const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H,
+                             role: 'img', 'aria-label': 'Vues par vidéo et par plateforme' });
+
+  /* la grille, discrète, et ses repères */
+  [0, .5, 1].forEach(f => {
+    const x = G + large * f;
+    svg.appendChild(svgEl('line', { class: 'gr-grille', x1: x, y1: HT - 8, x2: x, y2: H - 6 }));
+    const t = svgEl('text', { class: 'gr-axe', x: x, y: HT - 14,
+                              'text-anchor': f === 0 ? 'start' : (f === 1 ? 'end' : 'middle') });
+    t.textContent = courtNb(Math.round(max * f));
+    svg.appendChild(t);
+  });
+
+  data.forEach((c, n) => {
+    const y0 = HT + n * LIGNE;
+
+    const lab = svgEl('text', { class: 'gr-lab', x: 0,
+                                y: y0 + (BH * 3 + ESP * 2) / 2 + 4 });
+    lab.textContent = etiquette(c);
+    svg.appendChild(lab);
+
+    let plusLong = null, plusGrand = -1;
+    CLES.forEach((k, i) => {
+      const v = Number(c[k]) || 0;
+      const y = y0 + i * (BH + ESP);
+      const g = svgEl('g', { class: 'gr-b' });
+      /* un rail très faible : on voit qu'il y a une plateforme même à zéro */
+      g.appendChild(svgEl('rect', { x: G, y: y, width: large, height: BH, rx: 4,
+                                    fill: 'rgba(255,255,255,.035)' }));
+      if (v > 0) g.appendChild(svgEl('rect', { x: G, y: y, width: Math.max(ech(v), 3),
+                                               height: BH, rx: 4, fill: TEINTE[k] }));
+      const zone = svgEl('rect', { x: 0, y: y - 1, width: W, height: BH + 2, fill: 'transparent' });
+      const dire = ev => {
+        const r = host.getBoundingClientRect();
+        montrerBulle(host, ev.clientX - r.left, y + 2,
+          '<b>' + chiffre(v) + '</b> · ' + NOM[k] + '<br>' + (c.titre || ''));
+        g.classList.add('vu');
+      };
+      zone.addEventListener('pointerenter', dire);
+      zone.addEventListener('pointerdown', dire);
+      zone.addEventListener('pointerleave', () => { cacherBulle(host); g.classList.remove('vu'); });
+      g.appendChild(zone);
+      svg.appendChild(g);
+      if (v > plusGrand) { plusGrand = v; plusLong = { v: v, y: y }; }
+    });
+
+    /* un seul chiffre écrit par ligne : la meilleure plateforme */
+    if (plusLong && plusLong.v > 0) {
+      /* la barre la plus longue n'a plus la place à droite : le chiffre
+         rentre dedans plutôt que de déborder de la page */
+      const bout = G + ech(plusLong.v), dedans = ech(plusLong.v) > large * .8;
+      const t = svgEl('text', { class: 'gr-val', y: plusLong.y + BH - 1,
+                                x: dedans ? bout - 7 : bout + 7,
+                                'text-anchor': dedans ? 'end' : 'start' });
+      if (dedans) t.setAttribute('fill', '#fff');
+      t.textContent = chiffre(plusLong.v);
+      svg.appendChild(t);
+    }
+  });
+
+  host.appendChild(svg);
+  host.appendChild(bulle(host));
+}
+
+/* ─── courbes : l'évolution dans le temps ─── */
+function courbes(host, data) {
+  const W = Math.max(host.clientWidth || 320, 280);
+  const H = 240, G = 42, D = 54, HAUT = 16, BAS = 26;
+  const large = Math.max(W - G - D, 60), haut = H - HAUT - BAS;
+  const max = Math.max(...data.map(c => Math.max(...CLES.map(k => Number(c[k]) || 0))), 1);
+  const X = i => G + (data.length < 2 ? large / 2 : i / (data.length - 1) * large);
+  const Y = v => HAUT + haut - (Number(v) || 0) / max * haut;
+
+  const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H,
+                             role: 'img', 'aria-label': 'Vues par plateforme au fil des vidéos' });
+
+  [0, .5, 1].forEach(f => {
+    const y = HAUT + haut * (1 - f);
+    svg.appendChild(svgEl('line', { class: 'gr-grille', x1: G, y1: y, x2: G + large, y2: y }));
+    const t = svgEl('text', { class: 'gr-axe', x: G - 7, y: y + 3, 'text-anchor': 'end' });
+    t.textContent = courtNb(Math.round(max * f));
+    svg.appendChild(t);
+  });
+
+  data.forEach((c, i) => {
+    if (data.length > 7 && i % 2) return;
+    const t = svgEl('text', { class: 'gr-axe', x: X(i), y: H - 8, 'text-anchor': 'middle' });
+    t.textContent = etiquette(c);
+    svg.appendChild(t);
+  });
+
+  /* nommer chaque courbe à son bout, mais seulement si les bouts ne se
+     chevauchent pas : sinon la légende au-dessus suffit, et on ne dessine
+     pas trois mots empilés les uns sur les autres */
+  const der = data[data.length - 1];
+  const bouts = CLES.map(k => Y(der[k])).sort((a, b) => a - b);
+  const nommer = bouts.every((y, i) => i === 0 || y - bouts[i - 1] >= 14);
+
+  CLES.forEach(k => {
+    const pts = data.map((c, i) => X(i) + ',' + Y(c[k]));
+    svg.appendChild(svgEl('polyline', { points: pts.join(' '), fill: 'none',
+      stroke: TEINTE[k], 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    data.forEach((c, i) => {
+      const g = svgEl('g', { class: 'gr-b' });
+      g.appendChild(svgEl('circle', { cx: X(i), cy: Y(c[k]), r: 4, fill: TEINTE[k],
+                                      stroke: 'var(--surface)', 'stroke-width': 2 }));
+      const zone = svgEl('circle', { cx: X(i), cy: Y(c[k]), r: 13, fill: 'transparent' });
+      const dire = () => montrerBulle(host, X(i), Y(c[k]),
+        '<b>' + chiffre(c[k]) + '</b> · ' + NOM[k] + '<br>' + (c.titre || ''));
+      zone.addEventListener('pointerenter', dire);
+      zone.addEventListener('pointerdown', dire);
+      zone.addEventListener('pointerleave', () => cacherBulle(host));
+      g.appendChild(zone);
+      svg.appendChild(g);
+    });
+    if (nommer) {
+      const t = svgEl('text', { class: 'gr-nom', x: G + large + 6, y: Y(der[k]) + 3, fill: TEINTE[k] });
+      t.textContent = NOM[k];
+      svg.appendChild(t);
+    }
+  });
+
+  host.appendChild(svg);
+  host.appendChild(bulle(host));
+}
+
+/* ─── le tableau : les chiffres exacts, lisibles par tout le monde ─── */
+function tableauChiffres(host, data) {
+  const t = el('table', 'gr-tab');
+  const th = el('tr');
+  ['Vidéo', 'Instagram', 'TikTok', 'YouTube', 'Total'].forEach(x => th.appendChild(el('th', null, x)));
+  const head = el('thead'); head.appendChild(th); t.appendChild(head);
+  const body = el('tbody');
+  data.forEach(c => {
+    const tr = el('tr');
+    tr.appendChild(el('td', null, etiquette(c) + ' · ' + (c.titre || '')));
+    CLES.forEach(k => tr.appendChild(el('td', null, c[k] == null ? '—' : chiffre(c[k]))));
+    tr.appendChild(el('td', 'tot', chiffre(total(c))));
+    body.appendChild(tr);
+  });
+  t.appendChild(body);
+  host.appendChild(t);
 }
 
 /* ─── ce qui marche : la médiane, et les trois meilleures ─── */

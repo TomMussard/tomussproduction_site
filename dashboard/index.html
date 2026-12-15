@@ -259,6 +259,7 @@ tr:hover td{background:rgba(244,239,230,.02);color:var(--fg);}
       <div class="nav-item" onclick="goTo('bandeau',this)"><span class="nav-icon">▬</span> Bandeau</div>
       <div class="nav-item" onclick="goTo('contenu',this)"><span class="nav-icon">▤</span> Contenu site</div>
       <div class="nav-item" onclick="goTo('discord',this)"><span class="nav-icon">◉</span> Discord</div>
+      <div class="nav-item" onclick="goTo('indices',this)"><span class="nav-icon">🎄</span> Indices</div>
       <div class="nav-section-label" style="margin-top:12px">Liens</div>
       <a class="nav-item" href="https://analytics.google.com" target="_blank" rel="noopener"><span class="nav-icon">↗</span> Google Analytics</a>
       <a class="nav-item" href="https://vercel.com/dashboard" target="_blank" rel="noopener"><span class="nav-icon">↗</span> Vercel Dashboard</a>
@@ -830,6 +831,59 @@ tr:hover td{background:rgba(244,239,230,.02);color:var(--fg);}
       </div>
     </section>
 
+    <section id="section-indices" class="section">
+      <div class="page-header">
+        <div class="page-header-inner">
+          <div>
+            <div class="page-title">Indices</div>
+            <div class="page-subtitle">Le calendrier de l'Avent — s'affiche sur indices.html</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="indChargement()">Rafraîchir</button>
+        </div>
+      </div>
+
+      <div class="page-body">
+        <div class="card" style="max-width:620px;margin-bottom:24px">
+          <div class="card-header"><span class="card-title">Ajouter ou modifier un indice</span></div>
+          <div style="padding:24px">
+            <form id="ind-form" onsubmit="indEnregistrer(event)" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <div class="form-group" style="margin:0;width:110px">
+                <label for="ind-jour">Jour</label>
+                <select id="ind-jour" required></select>
+              </div>
+              <div class="form-group" style="margin:0;width:130px">
+                <label for="ind-type">Type</label>
+                <select id="ind-type">
+                  <option value="lettre">Une lettre</option>
+                  <option value="mot">Un mot</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0;flex:1;min-width:180px">
+                <label for="ind-valeur">L'indice</label>
+                <input id="ind-valeur" type="text" maxlength="24" required placeholder="T, ou Trophée" />
+              </div>
+              <button class="btn btn-primary" type="submit" id="ind-submit">Ajouter</button>
+            </form>
+            <div style="font-size:12px;color:var(--fg-faint);margin-top:12px">
+              Un seul indice par jour. Si le jour existe déjà, il est remplacé. Le site est à jour dans la seconde.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th style="width:80px">Jour</th><th style="width:120px">Type</th><th>L'indice</th><th style="width:90px"></th></tr></thead>
+              <tbody id="ind-tbody"></tbody>
+            </table>
+          </div>
+          <div id="ind-empty" class="empty-state" style="display:none">
+            <div class="empty-icon">🎄</div><div class="empty-text">Aucun indice enregistré</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </div>
 </div>
 
@@ -909,6 +963,81 @@ function goTo(name, el) {
   if (name === 'bandeau') { loadBanner(); }
   if (name === 'contenu' && !window._videosLoaded) { window._videosLoaded = true; loadSiteVideos(); }
   if (name === 'discord') { dcDemarrer(); }
+  if (name === 'indices') { indDemarrer(); }
+}
+
+// ─── INDICES DU CALENDRIER ────────────────────────────────
+function indDemarrer() {
+  const sel = $('ind-jour');
+  if (sel && !sel.options.length) {
+    for (let j = 1; j <= 25; j++) {
+      const o = document.createElement('option');
+      o.value = j; o.textContent = 'Jour ' + j;
+      sel.appendChild(o);
+    }
+  }
+  indChargement();
+}
+
+async function indChargement() {
+  const tb = $('ind-tbody');
+  if (!tb) return;
+  const { data, error } = await sb.from('site_indices').select('*').order('jour');
+  if (error) { toast('Lecture impossible : ' + error.message, 'error'); return; }
+  tb.innerHTML = '';
+  $('ind-empty').style.display = (data && data.length) ? 'none' : '';
+  (data || []).forEach(i => {
+    const tr = document.createElement('tr');
+
+    const c1 = document.createElement('td');
+    c1.style.cssText = 'font-weight:600';
+    c1.textContent = 'J' + String(i.jour).padStart(2, '0');
+
+    const c2 = document.createElement('td');
+    c2.style.cssText = 'color:var(--fg-faint);font-size:12px';
+    c2.textContent = i.type === 'lettre' ? 'Lettre' : 'Mot';
+
+    const c3 = document.createElement('td');
+    c3.style.cssText = 'font-size:15px';
+    c3.textContent = i.valeur;
+
+    const c4 = document.createElement('td');
+    const b = document.createElement('button');
+    b.className = 'btn btn-ghost btn-sm';
+    b.textContent = 'Retirer';
+    b.onclick = () => indSupprimer(i.jour, i.valeur);
+    c4.appendChild(b);
+
+    tr.append(c1, c2, c3, c4);
+    tb.appendChild(tr);
+  });
+}
+
+async function indEnregistrer(e) {
+  e.preventDefault();
+  const jour   = parseInt($('ind-jour').value, 10);
+  const type   = $('ind-type').value;
+  const valeur = $('ind-valeur').value.trim();
+  if (!jour || !valeur) return;
+
+  const btn = $('ind-submit');
+  btn.disabled = true; btn.textContent = '…';
+  const { error } = await sb.from('site_indices')
+    .upsert({ jour, type, valeur }, { onConflict: 'jour' });
+  btn.disabled = false; btn.textContent = 'Ajouter';
+
+  if (error) { toast('Échec : ' + error.message, 'error'); return; }
+  $('ind-valeur').value = '';
+  toast('Jour ' + jour + ' enregistré, le site est à jour', 'success');
+  indChargement();
+}
+
+async function indSupprimer(jour, valeur) {
+  if (!confirm('Retirer l\'indice du jour ' + jour + ' (' + valeur + ') ?')) return;
+  const { error } = await sb.from('site_indices').delete().eq('jour', jour);
+  if (error) { toast('Échec : ' + error.message, 'error'); return; }
+  toast('Indice du jour ' + jour + ' retiré', 'success');
+  indChargement();
 }
 
 // ─── SHOP PRODUCTS ────────────────────────────────────────

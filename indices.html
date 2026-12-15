@@ -477,33 +477,63 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   const parJour = new Map(INDICES.map(i => [i.jour, i]));
   const epsJour = new Map(EPISODES.map(e => [e.jour, e]));
   const grille  = document.getElementById('ind-grille');
-  let donnes = 0;
 
-  for (let j = 1; j <= 25; j++) {
-    const ind  = parJour.get(j);
-    const cell = document.createElement('div');
-    cell.className = 'ind-cell ' + (ind ? 'on' : 'off') + (epsJour.has(j) ? ' ep' : '');
-    if (epsJour.has(j)) cell.title = epsJour.get(j).titre;
+  /* Dessine la grille. Appelée une fois avec la liste de secours ci-dessus,
+     puis une seconde fois dès que Supabase répond. */
+  function peindreGrille(liste) {
+    const parJour = new Map(liste.map(i => [Number(i.jour), i]));
+    let donnes = 0;
+    grille.textContent = '';
 
-    const d = document.createElement('span');
-    d.className = 'd';
-    d.textContent = String(j).padStart(2, '0');
-    cell.appendChild(d);
+    for (let j = 1; j <= 25; j++) {
+      const ind  = parJour.get(j);
+      const cell = document.createElement('div');
+      cell.className = 'ind-cell ' + (ind ? 'on' : 'off') + (epsJour.has(j) ? ' ep' : '');
+      if (epsJour.has(j)) cell.title = epsJour.get(j).titre;
 
-    if (ind) {
-      donnes++;
-      const v = document.createElement('span');
-      v.className = ind.type === 'lettre' ? 'v' : 'w';
-      v.textContent = ind.valeur;
-      cell.appendChild(v);
-    } else {
-      const l = document.createElement('span');
-      l.className = 'lock';
-      l.textContent = '?';
-      cell.appendChild(l);
+      const d = document.createElement('span');
+      d.className = 'd';
+      d.textContent = String(j).padStart(2, '0');
+      cell.appendChild(d);
+
+      if (ind) {
+        donnes++;
+        const v = document.createElement('span');
+        v.className = ind.type === 'lettre' ? 'v' : 'w';
+        v.textContent = ind.valeur;
+        cell.appendChild(v);
+      } else {
+        const l = document.createElement('span');
+        l.className = 'lock';
+        l.textContent = '?';
+        cell.appendChild(l);
+      }
+      grille.appendChild(cell);
     }
-    grille.appendChild(cell);
+
+    document.getElementById('ind-compte').textContent =
+      donnes + ' donné' + (donnes > 1 ? 's' : '') + ' · ' + (25 - donnes) + ' à venir';
+
+    if (typeof marquerResolues === 'function') marquerResolues();
   }
+
+  peindreGrille(INDICES);
+
+  /* Les indices vivent dans Supabase, table site_indices, et s'ajoutent
+     depuis le dashboard. La liste en dur plus haut n'est qu'un secours
+     affiché le temps que la requête réponde, ou si elle échoue. */
+  (function () {
+    const URL = 'https://kmsimclzeitnnbbemeij.supabase.co/rest/v1/site_indices'
+              + '?select=jour,type,valeur&order=jour.asc';
+    const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imttc2ltY2x6ZWl0bm5iYmVtZWlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk0Nzc1NzYsImV4cCI6MjA5NTA1MzU3Nn0.w9uNRA5g37SBgB9wvE-iSIrWcYLIU8jcw27cEwAM7mg';
+    fetch(URL, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        if (!Array.isArray(rows)) return;
+        peindreGrille(rows);
+      })
+      .catch(function () { /* on garde la liste de secours */ });
+  })();
 
   /* ── Episodes et cadeaux ── */
   (function () {
@@ -563,9 +593,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
   })();
 
-  document.getElementById('ind-compte').textContent =
-    donnes + ' donné' + (donnes > 1 ? 's' : '') + ' · ' + (25 - donnes) + ' à venir';
-
   function tic() {
     const ms  = REVEAL - new Date();
     const set = (id, n) => document.getElementById(id).textContent =
@@ -595,6 +622,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   let   tampon   = '';
 
   const nettoie = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+  /* Si la grille est redessinée après coup (réponse de Supabase), on remet
+     les cases en état résolu. Appelée depuis peindreGrille. */
+  window.marquerResolues = function () {
+    if (!trouve) return;
+    document.querySelectorAll('.ind-cell').forEach(c => c.classList.add('solved'));
+  };
 
   function revele() {
     if (trouve) return;

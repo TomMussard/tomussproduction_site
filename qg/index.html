@@ -154,6 +154,7 @@ section.on{display:block;animation:ap .22s ease}
 /* ─── tâches ─── */
 .ajout{display:grid;grid-template-columns:1fr 118px 84px auto;gap:8px;margin-bottom:16px}
 .ajout.solo{grid-template-columns:1fr auto}
+.ajout.duo{grid-template-columns:1fr 168px auto}
 @media(max-width:700px){ .ajout{grid-template-columns:1fr 1fr} .ajout .plein{grid-column:1/-1} }
 ul.liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
 .t{display:grid;grid-template-columns:24px 20px 54px 1fr auto;gap:10px;align-items:center;
@@ -213,6 +214,29 @@ ul.liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
   padding:4px 10px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
   color:var(--fg-faint);font-weight:600}
 .etats button.on{border-color:currentColor}
+
+/* ─── les chiffres ─── */
+.chiffres{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:620px){ .chiffres{grid-template-columns:repeat(2,1fr)} }
+.ch{display:flex;flex-direction:column;gap:5px}
+.ch-t{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.ch input{padding:8px 10px;font-family:var(--f-m);font-size:14px;text-align:right}
+.ch input.ch-l{font-size:10.5px;text-align:left;padding:6px 8px;color:var(--fg-faint)}
+
+/* ─── ce qui marche ─── */
+.palm{border:1px solid rgba(0,239,255,.28);border-radius:12px;padding:13px 14px;margin-bottom:16px;
+  background:linear-gradient(180deg,rgba(0,239,255,.055),transparent)}
+.palm-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;
+  font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);font-weight:600;
+  margin-bottom:11px}
+.palm-med{color:var(--fg-faint);letter-spacing:.04em;text-transform:none;font-family:var(--f-m);font-size:11px}
+.palm-l{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;
+  padding:7px 0;cursor:pointer;border-top:1px solid var(--line)}
+.palm-l:hover .palm-m strong{color:var(--cyan)}
+.palm-n{font-family:var(--f-m);font-size:12px;color:var(--fg-faint)}
+.palm-m{min-width:0;font-size:13.5px;line-height:1.3}
+.palm-m strong{font-weight:600}
+.palm-v{font-family:var(--f-m);font-size:14px;white-space:nowrap}
 
 /* ─── idées ─── */
 .idee{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;
@@ -306,7 +330,9 @@ footer{position:relative;z-index:2;max-width:900px;margin:0 auto;
         <span class="recap" id="c-recap" style="margin-left:auto"></span>
       </div>
 
-      <form class="ajout" id="f-contenu">
+      <div id="palmares"></div>
+
+      <form class="ajout duo" id="f-contenu">
         <input id="c-titre" type="text" placeholder="Titre de la vidéo" maxlength="300" required />
         <input id="c-jour" type="date" aria-label="Date de sortie" required />
         <button type="submit" class="btn plein">Créer la fiche</button>
@@ -768,6 +794,7 @@ function ouvrirFiche(id) {
 
 function peindreContenus() {
   peindreFiltre();
+  peindrePalmares();
   const host = $('contenus');
   host.innerHTML = '';
   const iso = aujIso();
@@ -805,6 +832,11 @@ function ficheContenu(c, iso) {
   if (c.serie) j.appendChild(el('small', null, c.serie === "Calendrier de l'Avent" ? 'AVENT' : c.serie));
   const t = el('span', 'fi-t', c.titre || 'Sans titre');
   const pe = el('span', 'pastille fi-etat', E.t); pe.style.color = E.c;
+  const v = total(c);
+  if (v) { const n = el('small', null, ' ' + chiffre(v) + ' vues');
+    n.style.cssText = 'display:block;font-size:10.5px;color:var(--fg-faint);'
+      + 'font-family:var(--f-m);margin-top:3px';
+    t.appendChild(n); }
   const fl = el('span', 'fi-fl', estOuverte ? '−' : '+');
   tete.append(j, t, pe, fl);
   tete.onclick = () => {
@@ -834,6 +866,7 @@ function ficheContenu(c, iso) {
   corps.appendChild(zoneTexte(c, 'script', 'Le script entier', 10, 'script'));
   corps.appendChild(zoneTexte(c, 'cadeau', 'Le cadeau', 2, 'petit'));
   corps.appendChild(zoneTexte(c, 'indice', "L'indice à cacher", 2, 'petit'));
+  corps.appendChild(zoneChiffres(c));
 
   /* la date, et la sortie */
   const zd = el('div', 'champ');
@@ -860,6 +893,93 @@ function ficheContenu(c, iso) {
   return box;
 }
 
+/* ─── les chiffres d'une vidéo ─── */
+const RESEAUX = [
+  { k: 'ig_vues', u: 'ig_url', t: 'Instagram', c: 'var(--cyan)' },
+  { k: 'tt_vues', u: 'tt_url', t: 'TikTok',    c: 'var(--fg)' },
+  { k: 'yt_vues', u: 'yt_url', t: 'YouTube',   c: 'var(--rouge)' }
+];
+const total = c => RESEAUX.reduce((s, r) => s + (Number(c[r.k]) || 0), 0);
+const chiffre = n => (Number(n) || 0).toLocaleString('fr-FR');
+
+function zoneChiffres(c) {
+  const z = el('div', 'champ');
+  const h = el('h5', null, 'Les chiffres');
+  if (c.releve_at) {
+    const q = el('span', null, ' · relevé ' + new Date(c.releve_at)
+      .toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+    q.style.cssText = 'color:var(--fg-faint);letter-spacing:.04em';
+    h.appendChild(q);
+  }
+  z.appendChild(h);
+
+  const g = el('div', 'chiffres');
+  RESEAUX.concat([{ k: 'discord', u: null, t: 'Discord', c: 'var(--bleu)' }]).forEach(r => {
+    const b = el('label', 'ch');
+    const t = el('span', 'ch-t', r.t); t.style.color = r.c;
+    const i = document.createElement('input');
+    i.type = 'number'; i.min = '0'; i.inputMode = 'numeric';
+    i.value = (c[r.k] == null ? '' : c[r.k]);
+    i.placeholder = '—';
+    i.onchange = () => {
+      const patch = {}; patch[r.k] = i.value === '' ? null : Math.max(0, parseInt(i.value, 10) || 0);
+      majContenu(c.id, patch, true);
+      peindrePalmares();
+    };
+    b.append(t, i);
+    if (r.u) {
+      const l = document.createElement('input');
+      l.type = 'url'; l.className = 'ch-l'; l.placeholder = 'lien du post';
+      l.value = c[r.u] || '';
+      l.onchange = () => { const patch = {}; patch[r.u] = l.value.trim(); majContenu(c.id, patch, true); };
+      b.appendChild(l);
+    }
+    g.appendChild(b);
+  });
+  z.appendChild(g);
+  return z;
+}
+
+/* ─── ce qui marche : la médiane, et les trois meilleures ─── */
+function peindrePalmares() {
+  const host = $('palmares');
+  if (!host) return;
+  host.innerHTML = '';
+  const avec = C.filter(c => total(c) > 0);
+  if (avec.length < 3) return;
+
+  const vues = avec.map(total).sort((a, b) => a - b);
+  const med = vues.length % 2
+    ? vues[(vues.length - 1) / 2]
+    : Math.round((vues[vues.length / 2 - 1] + vues[vues.length / 2]) / 2);
+
+  const box = el('div', 'palm');
+  const t = el('div', 'palm-t');
+  t.appendChild(el('span', null, 'CE QUI MARCHE'));
+  t.appendChild(el('span', 'palm-med', 'médiane ' + chiffre(med) + ' vues'));
+  box.appendChild(t);
+
+  [...avec].sort((a, b) => total(b) - total(a)).slice(0, 3).forEach((c, n) => {
+    const l = el('div', 'palm-l');
+    l.appendChild(el('span', 'palm-n', '#' + (n + 1)));
+    const m = el('span', 'palm-m');
+    m.appendChild(el('strong', null, c.titre || 'Sans titre'));
+    if (c.hook) { const s = el('small', null, c.hook);
+      s.style.cssText = 'display:block;color:var(--fg-faint);font-size:11.5px;margin-top:2px;'
+        + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      m.appendChild(s); }
+    l.appendChild(m);
+    const v = el('span', 'palm-v', chiffre(total(c)));
+    const x = Math.round(total(c) / Math.max(med, 1) * 10) / 10;
+    if (x >= 1.5) { const f = el('small', null, ' ×' + x);
+      f.style.cssText = 'color:var(--vert);font-size:11px'; v.appendChild(f); }
+    l.appendChild(v);
+    l.onclick = () => ouvrirFiche(c.id);
+    box.appendChild(l);
+  });
+  host.appendChild(box);
+}
+
 /* un champ de texte qui s'enregistre quand on le quitte */
 function zoneTexte(obj, cle, titre, lignes, style) {
   const z = el('div', 'champ');
@@ -874,7 +994,7 @@ function zoneTexte(obj, cle, titre, lignes, style) {
      d'un coup, un champ vide ne mange pas l'écran */
   const pousser = () => {
     ta.style.height = 'auto';
-    ta.style.height = Math.max(ta.scrollHeight + 2, lignes * 22) + 'px';
+    ta.style.height = Math.max(ta.scrollHeight + 2, style === 'script' ? 74 : 46) + 'px';
   };
   ta.oninput = pousser;
   requestAnimationFrame(pousser);

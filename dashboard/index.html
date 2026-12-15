@@ -896,7 +896,7 @@ tr:hover td{background:rgba(244,239,230,.02);color:var(--fg);}
 
             <div class="qg-bar">
               <label for="qg-dispo">Je suis dispo à partir de</label>
-              <input id="qg-dispo" type="time" value="18:00" onchange="qgPeindre()" />
+              <input id="qg-dispo" type="time" value="18:00" onchange="qgDispoChange()" />
               <span class="qg-recap" id="qg-recap"></span>
             </div>
 
@@ -1078,13 +1078,43 @@ const qgHhmm  = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return qgPad(
 const qgParseH = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim()); return m ? (+m[1] * 60 + +m[2]) : 18 * 60; };
 const QG_PRIO = { 1: { t: 'Urgent', c: '#ef4444' }, 2: { t: 'Normal', c: '#fbbf24' }, 3: { t: 'Plus tard', c: 'var(--fg-faint)' } };
 
+// L'heure de départ est un réglage comme un autre : elle vit dans site_settings,
+// donc elle est la même sur le téléphone et sur le PC. Le localStorage ne sert
+// qu'à l'afficher tout de suite, avant que la requête réponde.
+const QG_CLE_DISPO = 'qg_dispo';
+
+function qgDispoLocale() {
+  try { return localStorage.getItem(QG_CLE_DISPO) || null; } catch (e) { return null; }
+}
+
+async function qgDispoChange() {
+  const v = $('qg-dispo').value || '18:00';
+  try { localStorage.setItem(QG_CLE_DISPO, v); } catch (e) {}
+  qgPeindre();
+  const { error } = await sb.from('site_settings')
+    .upsert({ key: QG_CLE_DISPO, value: { h: v } }, { onConflict: 'key' });
+  if (error) toast('Heure non enregistrée : ' + error.message, 'error');
+}
+
 async function qgCharger() {
-  const [a, b] = await Promise.all([
+  const local = qgDispoLocale();
+  if (local) $('qg-dispo').value = local;
+
+  const [a, b, c] = await Promise.all([
     sb.from('qg_taches').select('*').order('ordre'),
-    sb.from('qg_idees').select('*').order('created_at', { ascending: false })
+    sb.from('qg_idees').select('*').order('created_at', { ascending: false }),
+    sb.from('site_settings').select('value').eq('key', QG_CLE_DISPO).limit(1)
   ]);
-  if (a.error) { toast('Tâches : ' + a.error.message, 'error'); return; }
+  if (a.error) { toast('Tâches : ' + a.error.message + " — le fichier supabase-qg.sql a-t-il été lancé ?", 'error'); return; }
   if (b.error) { toast('Idées : ' + b.error.message, 'error'); return; }
+
+  const reg = !c.error && c.data && c.data[0] && c.data[0].value;
+  const h = reg && (typeof reg === 'string' ? reg : reg.h);
+  if (h) {
+    $('qg-dispo').value = h;
+    try { localStorage.setItem(QG_CLE_DISPO, h); } catch (e) {}
+  }
+
   qgT = a.data || [];
   qgI = b.data || [];
   qgPeindre();

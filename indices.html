@@ -230,6 +230,69 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .ind-cta-fallback { color: var(--fg-faint); font-size: 14px; }
   .ind-cta-fallback a { color: var(--accent); text-decoration: none; }
 
+  /* ── Episodes et cadeaux ── */
+  .ind-eps { display: grid; gap: 12px; }
+  .ind-ep {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: clamp(20px, 3vw, 30px);
+    display: grid;
+    grid-template-columns: 94px 1fr;
+    gap: clamp(16px, 3vw, 32px);
+    align-items: start;
+  }
+  .ind-ep-j {
+    font-family: var(--f-display);
+    font-size: clamp(32px, 5vw, 46px);
+    line-height: .9;
+    color: var(--accent);
+  }
+  .ind-ep-j span {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 10px;
+    letter-spacing: .18em;
+    color: var(--fg-faint);
+    margin-top: 6px;
+  }
+  .ind-ep-t {
+    font-family: var(--f-display);
+    font-size: clamp(19px, 2.6vw, 27px);
+    text-transform: uppercase;
+    line-height: 1.04;
+  }
+  .ind-ep-d { color: var(--fg-dim); font-size: 15px; margin-top: 10px; line-height: 1.55; }
+  .ind-ep-c {
+    margin-top: 16px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .ind-ep-c b {
+    font-family: var(--f-mono);
+    font-size: 10px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 400;
+  }
+  .ind-ep-c span { font-size: 15px; }
+  .ind-cell.ep::after {
+    content: "";
+    position: absolute;
+    left: 10px; top: 12px;
+    width: 6px; height: 6px;
+    background: var(--accent);
+  }
+  @media (max-width: 560px) {
+    .ind-ep { grid-template-columns: 1fr; gap: 14px; }
+    .ind-ep-j { display: flex; align-items: baseline; gap: 10px; }
+    .ind-ep-j span { margin-top: 0; }
+  }
+
   /* ── Easter egg ── */
   .ind-egg-hint {
     display: block;
@@ -350,6 +413,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
          autocorrect="off" autocapitalize="characters" spellcheck="false" />
 </section>
 
+<section class="ind-sec" id="ind-sec-eps" hidden>
+  <div class="ind-sec-h">
+    <h2 class="ind-sec-t">Les épisodes et leurs cadeaux</h2>
+    <div class="ind-sec-c">Gratuit, sur le Discord</div>
+  </div>
+  <div class="ind-eps" id="ind-eps"></div>
+</section>
+
 <div class="ind-egg" id="ind-egg" hidden>
   <div class="ind-egg-inner">
     <div class="ind-egg-mot">CUT'Z CUP</div>
@@ -391,6 +462,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     { jour: 7,  type: 'lettre', valeur: 'T' }
   ];
 
+  /* ──────────────────────────────────────────────────────────────────────────
+     EPISODES ET CADEAUX — A MODIFIER
+     Une ligne par jour. "cadeau" est optionnel : si tu le laisses vide, la
+     case affiche juste le sujet. "lien" est optionnel aussi.
+  ────────────────────────────────────────────────────────────────────────── */
+  const EPISODES = [
+    {
+      jour: 15,
+      titre: '3 techniques que Squeezie, Inoxtag et Joyca utilisent pour te garder',
+      cadeau: "Le rush brut de l'épisode, à monter toi-même",
+      detail: 'Casser le rythme, le jump cut, les plans de réaction. Télécharge le rush, applique les trois, poste ton montage sur le Discord et je le corrige.'
+    }
+  ];
+
   /* Lien d'invitation Discord */
   const DISCORD = 'https://discord.gg/TON-LIEN';
 
@@ -406,13 +491,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   else { fallback.hidden = false; }
 
   const parJour = new Map(INDICES.map(i => [i.jour, i]));
+  const epsJour = new Map(EPISODES.map(e => [e.jour, e]));
   const grille  = document.getElementById('ind-grille');
   let donnes = 0;
 
   for (let j = 1; j <= 25; j++) {
     const ind  = parJour.get(j);
     const cell = document.createElement('div');
-    cell.className = 'ind-cell ' + (ind ? 'on' : 'off');
+    cell.className = 'ind-cell ' + (ind ? 'on' : 'off') + (epsJour.has(j) ? ' ep' : '');
+    if (epsJour.has(j)) cell.title = epsJour.get(j).titre;
 
     const d = document.createElement('span');
     d.className = 'd';
@@ -433,6 +520,64 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     grille.appendChild(cell);
   }
+
+  /* ── Episodes et cadeaux ── */
+  (function () {
+    const hote = document.getElementById('ind-eps');
+    const sec  = document.getElementById('ind-sec-eps');
+    const list = EPISODES.slice().sort((a, b) => b.jour - a.jour);
+    if (!list.length) return;
+    sec.hidden = false;
+
+    for (const e of list) {
+      const el = document.createElement('article');
+      el.className = 'ind-ep';
+
+      const g = document.createElement('div');
+      g.className = 'ind-ep-j';
+      g.textContent = String(e.jour).padStart(2, '0');
+      const s = document.createElement('span');
+      s.textContent = 'sur 25';
+      g.appendChild(s);
+      el.appendChild(g);
+
+      const corps = document.createElement('div');
+
+      const t = document.createElement('h3');
+      t.className = 'ind-ep-t';
+      t.textContent = e.titre;
+      corps.appendChild(t);
+
+      if (e.detail) {
+        const d = document.createElement('p');
+        d.className = 'ind-ep-d';
+        d.textContent = e.detail;
+        corps.appendChild(d);
+      }
+
+      if (e.cadeau) {
+        const c = document.createElement('div');
+        c.className = 'ind-ep-c';
+        const b = document.createElement('b');
+        b.textContent = 'Le cadeau';
+        const v = document.createElement('span');
+        if (e.lien) {
+          const a = document.createElement('a');
+          a.href = e.lien; a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = e.cadeau;
+          a.style.color = 'var(--fg)';
+          v.appendChild(a);
+        } else {
+          v.textContent = e.cadeau;
+        }
+        c.appendChild(b); c.appendChild(v);
+        corps.appendChild(c);
+      }
+
+      el.appendChild(corps);
+      hote.appendChild(el);
+    }
+  })();
 
   document.getElementById('ind-compte').textContent =
     donnes + ' donné' + (donnes > 1 ? 's' : '') + ' · ' + (25 - donnes) + ' à venir';

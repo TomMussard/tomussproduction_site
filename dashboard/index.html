@@ -876,6 +876,30 @@ tr:hover td{background:rgba(244,239,230,.02);color:var(--fg);}
         background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
       .qg-i-txt{font-size:14px;overflow-wrap:anywhere;line-height:1.45}
       .qg-i-d{font-size:11px;color:var(--fg-faint);display:block;margin-top:4px}
+
+      /* épisodes */
+      .qg-ep{border:1px solid var(--line);background:var(--surface);border-radius:9px;margin-bottom:8px;overflow:hidden}
+      .qg-ep.ouvert{border-color:var(--accent)}
+      .qg-ep-tete{display:grid;grid-template-columns:52px 1fr 20px;gap:12px;align-items:center;
+        padding:12px 14px;cursor:pointer}
+      .qg-ep-tete:hover{background:var(--bg)}
+      .qg-ep-j{font-size:12px;font-weight:700;letter-spacing:.06em;color:#fbbf24;white-space:nowrap}
+      .qg-ep.passe .qg-ep-j{color:var(--fg-faint)}
+      .qg-ep-t{font-size:14px;line-height:1.35}
+      .qg-ep-fl{color:var(--fg-faint);font-size:12px;text-align:right}
+      .qg-ep-corps{display:none;padding:0 14px 16px;border-top:1px solid var(--line)}
+      .qg-ep.ouvert .qg-ep-corps{display:block}
+      .qg-bloc{margin-top:14px}
+      .qg-bloc h5{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+        margin:0 0 6px;font-weight:600}
+      .qg-hook{font-size:14.5px;line-height:1.5;background:var(--bg);border-left:2px solid var(--accent);
+        border-radius:0 7px 7px 0;padding:10px 12px}
+      .qg-script{font-size:13.5px;line-height:1.6;white-space:pre-wrap;color:var(--fg-dim);
+        background:var(--bg);border-radius:7px;padding:12px 14px}
+      .qg-petit{font-size:13px;color:var(--fg-dim);line-height:1.5}
+      .qg-copie{font:inherit;font-size:11px;padding:5px 10px;margin-top:8px;cursor:pointer;
+        background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--fg-dim)}
+      .qg-copie:hover{color:var(--accent);border-color:var(--accent)}
     </style>
 
     <section id="section-qg" class="section">
@@ -914,6 +938,19 @@ tr:hover td{background:rgba(244,239,230,.02);color:var(--fg);}
             <ul class="qg-liste" id="qg-taches"></ul>
             <div id="qg-vide" class="empty-state" style="display:none">
               <div class="empty-icon">◇</div><div class="empty-text">Rien à faire</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:24px">
+          <div class="card-header">
+            <span class="card-title">Les épisodes</span>
+            <span style="font-size:12px;color:var(--fg-faint)" id="qg-ep-recap"></span>
+          </div>
+          <div style="padding:20px 24px 24px">
+            <div id="qg-episodes"></div>
+            <div id="qg-vide-e" class="empty-state" style="display:none">
+              <div class="empty-icon">◇</div><div class="empty-text">Aucun épisode — lancer supabase-qg-episodes.sql</div>
             </div>
           </div>
         </div>
@@ -1071,7 +1108,72 @@ function goTo(name, el) {
 }
 
 // ─── QG : tâches et idées ─────────────────────────────────
-let qgT = [], qgI = [];
+let qgT = [], qgI = [], qgE = [];
+
+// Les épisodes : le jour du moment est ouvert d'office, les autres repliés.
+function qgPeindreEpisodes() {
+  const host = $('qg-episodes');
+  if (!host) return;
+  host.innerHTML = '';
+  $('qg-vide-e').style.display = qgE.length ? 'none' : '';
+  const d = new Date();
+  const jAuj = (d.getMonth() === 11) ? d.getDate() : 0;
+
+  const aVenir = qgE.filter(x => !jAuj || x.jour >= jAuj);
+  $('qg-ep-recap').textContent = qgE.length
+    ? (aVenir.length + (aVenir.length > 1 ? ' à venir' : ' à venir') + ' sur ' + qgE.length)
+    : '';
+
+  qgE.forEach(ep => {
+    const passe = jAuj && ep.jour < jAuj;
+    const box = document.createElement('div');
+    box.className = 'qg-ep' + (passe ? ' passe' : '') + (ep.jour === jAuj ? ' ouvert' : '');
+
+    const tete = document.createElement('div');
+    tete.className = 'qg-ep-tete';
+    const j = document.createElement('span');
+    j.className = 'qg-ep-j'; j.textContent = 'J' + ep.jour;
+    const t = document.createElement('span');
+    t.className = 'qg-ep-t'; t.textContent = ep.titre;
+    const fl = document.createElement('span');
+    fl.className = 'qg-ep-fl'; fl.textContent = box.classList.contains('ouvert') ? '−' : '+';
+    tete.append(j, t, fl);
+    tete.onclick = () => {
+      box.classList.toggle('ouvert');
+      fl.textContent = box.classList.contains('ouvert') ? '−' : '+';
+    };
+
+    const corps = document.createElement('div');
+    corps.className = 'qg-ep-corps';
+    const bloc = (titre, texte, cls) => {
+      if (!texte) return;
+      const b = document.createElement('div');
+      b.className = 'qg-bloc';
+      const h = document.createElement('h5'); h.textContent = titre;
+      const p = document.createElement('div'); p.className = cls; p.textContent = texte;
+      b.append(h, p); corps.appendChild(b);
+    };
+    bloc('Le hook', ep.hook, 'qg-hook');
+    bloc('Le script', ep.script, 'qg-script');
+    bloc('Le cadeau', ep.cadeau, 'qg-petit');
+    bloc("L'indice à cacher", ep.indice, 'qg-petit');
+
+    if (ep.script || ep.hook) {
+      const cp = document.createElement('button');
+      cp.type = 'button'; cp.className = 'qg-copie'; cp.textContent = 'Copier le script';
+      cp.onclick = async () => {
+        const txt = (ep.hook ? ep.hook + '\n\n' : '') + (ep.script || '');
+        try { await navigator.clipboard.writeText(txt); cp.textContent = 'Copié'; }
+        catch (err) { cp.textContent = 'Copie impossible'; }
+        setTimeout(() => { cp.textContent = 'Copier le script'; }, 1800);
+      };
+      corps.appendChild(cp);
+    }
+
+    box.append(tete, corps);
+    host.appendChild(box);
+  });
+}
 
 const qgPad   = n => String(n).padStart(2, '0');
 const qgHhmm  = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return qgPad(Math.floor(m / 60)) + ':' + qgPad(m % 60); };
@@ -1100,11 +1202,14 @@ async function qgCharger() {
   const local = qgDispoLocale();
   if (local) $('qg-dispo').value = local;
 
-  const [a, b, c] = await Promise.all([
+  const [a, b, c, e] = await Promise.all([
     sb.from('qg_taches').select('*').order('ordre'),
     sb.from('qg_idees').select('*').order('created_at', { ascending: false }),
-    sb.from('site_settings').select('value').eq('key', QG_CLE_DISPO).limit(1)
+    sb.from('site_settings').select('value').eq('key', QG_CLE_DISPO).limit(1),
+    sb.from('qg_episodes').select('*').order('jour')
   ]);
+  qgE = (e && !e.error && e.data) ? e.data : [];
+  qgPeindreEpisodes();
   if (a.error) { toast('Tâches : ' + a.error.message + " — le fichier supabase-qg.sql a-t-il été lancé ?", 'error'); return; }
   if (b.error) { toast('Idées : ' + b.error.message, 'error'); return; }
 

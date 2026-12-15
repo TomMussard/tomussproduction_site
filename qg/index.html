@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#070709" />
+<title>LE QG — Tomuss Production</title>
+<link rel="apple-touch-icon" href="../uploads/Plan%20de%20travail%205PPLOGO.png" />
+<link rel="icon" href="../uploads/Plan%20de%20travail%205PPLOGO.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#070709; --surface:#101114; --surface2:#16181c;
+  --line:rgba(255,255,255,.085); --line-fort:rgba(255,255,255,.16);
+  --fg:#F4EFE6; --fg-dim:#A9A59E; --fg-faint:#6B6862;
+  --cyan:#00EFFF; --bleu:#2BA9F0; --or:#FBBF24; --rouge:#FF4D4D; --vert:#35D07F;
+  --f-t:'Bebas Neue',Impact,sans-serif;
+  --f-c:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --f-m:'JetBrains Mono',ui-monospace,monospace;
+  --haut:env(safe-area-inset-top,0px); --bas:env(safe-area-inset-bottom,0px);
+  --g:max(18px,env(safe-area-inset-left,0px));
+  --gd:max(18px,env(safe-area-inset-right,0px));
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:var(--f-c); font-size:15px; line-height:1.5;
+  overflow-x:hidden; -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(74px + var(--bas));
+}
+@media(min-width:760px){ body{padding-bottom:40px} }
+
+/* le grain, par-dessus tout, sans jamais gêner le doigt */
+body::after{
+  content:""; position:fixed; inset:0; z-index:90; pointer-events:none; opacity:.055;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* la lueur cyan, très loin derrière */
+body::before{
+  content:""; position:fixed; z-index:0; pointer-events:none;
+  top:-280px; left:50%; width:760px; height:620px; transform:translateX(-50%);
+  background:radial-gradient(ellipse at center, rgba(0,239,255,.13), transparent 68%);
+}
+
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input,select,textarea{
+  background:var(--surface2); border:1px solid var(--line); border-radius:9px;
+  padding:10px 12px; width:100%; outline:none; color:var(--fg);
+}
+input:focus,select,textarea:focus{border-color:var(--cyan)}
+textarea{resize:vertical; line-height:1.55}
+::placeholder{color:var(--fg-faint)}
+
+/* ═══ LE VERROU ═══ */
+#verrou{
+  position:fixed; inset:0; z-index:200; background:var(--bg);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:calc(24px + var(--haut)) var(--g) calc(24px + var(--bas)) var(--gd);
+}
+#verrou .marque{font-family:var(--f-t);font-size:clamp(46px,14vw,72px);letter-spacing:.04em;line-height:.9;
+  color:var(--cyan); text-shadow:0 0 34px rgba(0,239,255,.45); margin-bottom:6px}
+#verrou .dit{font-size:13.5px;color:var(--fg-dim);text-align:center;margin-bottom:26px;max-width:300px}
+.points{display:flex;gap:14px;margin-bottom:30px}
+.points i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--line-fort);display:block;
+  transition:background .12s,border-color .12s}
+.points i.plein{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 14px rgba(0,239,255,.6)}
+.points.faux i{border-color:var(--rouge)}
+.clavier{display:grid;grid-template-columns:repeat(3,80px);gap:12px;justify-content:center}
+.clavier button{
+  height:68px;border:1px solid var(--line);background:var(--surface);border-radius:14px;
+  font-family:var(--f-m);font-size:23px;color:var(--fg);
+}
+.clavier button:active{background:var(--cyan);color:#000;border-color:var(--cyan)}
+.clavier button.vide{border:0;background:none;cursor:default}
+.clavier button.eff{font-size:17px;color:var(--fg-dim)}
+#verrou .err{color:var(--rouge);font-size:13px;margin-top:20px;min-height:18px;text-align:center}
+
+/* ═══ L'EN-TÊTE ═══ */
+header{
+  position:relative; z-index:2;
+  padding:calc(22px + var(--haut)) var(--gd) 0 var(--g);
+  max-width:900px; margin:0 auto;
+}
+.tete{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.tete h1{font-family:var(--f-t);font-size:clamp(38px,10vw,58px);letter-spacing:.04em;line-height:.88;
+  margin:0;color:var(--cyan);text-shadow:0 0 30px rgba(0,239,255,.38)}
+.tete .date{font-family:var(--f-m);font-size:12px;color:var(--fg-faint);letter-spacing:.04em;
+  text-align:right;line-height:1.7}
+.tete .date b{display:block;color:var(--fg-dim);font-weight:600;font-size:14px}
+
+/* ═══ LES ONGLETS ═══ */
+nav{
+  position:fixed; left:0; right:0; bottom:0; z-index:60;
+  display:grid; grid-template-columns:repeat(4,1fr);
+  background:rgba(10,11,13,.93); backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+  padding:8px var(--gd) calc(8px + var(--bas)) var(--g);
+}
+nav button{
+  background:none;border:0;padding:7px 2px;border-radius:10px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-faint);
+}
+nav button .ic{font-size:17px;line-height:1}
+nav button.on{color:var(--cyan)}
+nav button.on .ic{filter:drop-shadow(0 0 9px rgba(0,239,255,.75))}
+nav .bulle{font-family:var(--f-m);font-size:9px;background:var(--cyan);color:#000;
+  border-radius:9px;padding:0 5px;margin-left:4px;font-weight:600}
+@media(min-width:760px){
+  nav{position:relative;background:none;backdrop-filter:none;border:0;border-bottom:1px solid var(--line);
+    display:flex;gap:4px;max-width:900px;margin:22px auto 0;padding:0 var(--gd) 0 var(--g)}
+  nav button{flex-direction:row;gap:8px;padding:12px 16px;border-radius:0;
+    border-bottom:2px solid transparent;font-size:12px}
+  nav button.on{border-bottom-color:var(--cyan)}
+}
+
+/* ═══ LES SECTIONS ═══ */
+main{position:relative;z-index:2;max-width:900px;margin:0 auto;padding:24px var(--gd) 10px var(--g)}
+section{display:none}
+section.on{display:block;animation:ap .22s ease}
+@keyframes ap{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+.bloc{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.bloc > h2{font-family:var(--f-t);font-size:23px;letter-spacing:.05em;margin:0 0 3px;color:var(--fg)}
+.bloc > .sous{font-size:12.5px;color:var(--fg-faint);margin:0 0 16px}
+.bloc.vedette{border-color:rgba(0,239,255,.3);box-shadow:0 0 0 1px rgba(0,239,255,.08),0 14px 44px -24px rgba(0,239,255,.5)}
+
+.vide{text-align:center;padding:30px 10px;color:var(--fg-faint);font-size:13.5px}
+.vide .ic{font-size:26px;opacity:.4;display:block;margin-bottom:8px}
+
+.pastille{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;
+  border:1px solid currentColor;border-radius:20px;padding:2.5px 8px;white-space:nowrap}
+.mono{font-family:var(--f-m)}
+
+/* barre du haut d'un bloc */
+.barre{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.barre label{font-size:12.5px;color:var(--fg-dim)}
+.barre input[type=time]{width:auto;min-width:106px;padding:8px 10px;font-family:var(--f-m)}
+.barre .recap{font-size:12px;color:var(--fg-faint);font-family:var(--f-m)}
+
+.btn{background:var(--cyan);color:#000;border:0;border-radius:9px;padding:10px 16px;
+  font-weight:700;font-size:13.5px;letter-spacing:.02em;white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn.creux{background:none;color:var(--fg-dim);border:1px solid var(--line)}
+.btn.creux:hover{color:var(--cyan);border-color:var(--cyan)}
+.btn.pt{padding:6px 11px;font-size:11.5px;font-weight:600}
+
+/* ─── tâches ─── */
+.ajout{display:grid;grid-template-columns:1fr 118px 84px auto;gap:8px;margin-bottom:16px}
+.ajout.solo{grid-template-columns:1fr auto}
+@media(max-width:700px){ .ajout{grid-template-columns:1fr 1fr} .ajout .plein{grid-column:1/-1} }
+ul.liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.t{display:grid;grid-template-columns:24px 20px 54px 1fr auto;gap:10px;align-items:center;
+  background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+@media(max-width:620px){ .t{grid-template-columns:24px 20px 54px 1fr;row-gap:8px}
+  .t .meta{grid-column:2/-1;justify-content:flex-start} }
+.t.fait{opacity:.42}
+.t.fait .txt{text-decoration:line-through}
+.t.drag{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan)}
+.grip{cursor:grab;color:var(--fg-faint);text-align:center;font-size:15px;touch-action:none;user-select:none}
+.t.fait .grip{visibility:hidden}
+.t input[type=checkbox]{width:auto;margin:0;accent-color:var(--cyan);cursor:pointer}
+.hh{font-family:var(--f-m);font-size:12.5px;color:var(--cyan);cursor:pointer;
+  border-bottom:1px dashed transparent;white-space:nowrap}
+.hh.fixe{color:var(--or);font-weight:600}
+.hh input{width:94px;padding:2px 4px;font-size:12px}
+.txt{font-size:14px;overflow-wrap:anywhere;line-height:1.4}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fl{display:flex;flex-direction:column;gap:2px}
+.fl button{font-size:9px;line-height:1;padding:3px 6px;color:var(--fg-faint);
+  background:none;border:1px solid var(--line);border-radius:4px}
+.fl button:hover:not(:disabled){color:var(--cyan);border-color:var(--cyan)}
+.fl button:disabled{opacity:.22;cursor:default}
+.min{font-size:11.5px;color:var(--fg-faint);white-space:nowrap;font-family:var(--f-m)}
+.x{font-size:16px;line-height:1;background:none;border:0;color:var(--fg-faint);padding:2px 5px}
+.x:hover{color:var(--rouge)}
+
+/* ─── fiches (contenus / projets) ─── */
+.fiche{border:1px solid var(--line);background:var(--surface2);border-radius:12px;margin-bottom:9px;overflow:hidden}
+.fiche.ouverte{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(0,239,255,.14)}
+.fiche.passe .fi-j{color:var(--fg-faint)}
+.fiche.passe{opacity:.62}
+.fi-tete{display:grid;grid-template-columns:54px 1fr auto 18px;gap:11px;align-items:center;
+  padding:13px 14px;cursor:pointer}
+.fi-tete:hover{background:rgba(255,255,255,.025)}
+@media(max-width:560px){ .fi-tete{grid-template-columns:46px 1fr 18px;row-gap:7px}
+  .fi-tete .fi-etat{grid-column:2/-1;justify-self:start} }
+.fi-j{font-family:var(--f-m);font-size:11.5px;font-weight:600;letter-spacing:.04em;color:var(--or);line-height:1.25}
+.fi-j small{display:block;font-size:9.5px;color:var(--fg-faint);font-weight:400;letter-spacing:.06em}
+.fi-t{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.fi-fl{color:var(--fg-faint);font-size:13px;text-align:right}
+.fi-corps{display:none;padding:2px 14px 16px;border-top:1px solid var(--line)}
+.fiche.ouverte .fi-corps{display:block}
+.champ{margin-top:14px}
+.champ h5{font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--cyan);
+  margin:0 0 6px;font-weight:600}
+.hook{font-size:14.5px;line-height:1.5;background:var(--bg);border-left:2px solid var(--cyan);
+  border-radius:0 8px 8px 0;padding:11px 13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.script{font-size:13.5px;line-height:1.62;white-space:pre-wrap;color:var(--fg-dim);
+  background:var(--bg);border-radius:8px;padding:13px;overflow-wrap:anywhere}
+.petit{font-size:13px;color:var(--fg-dim);line-height:1.5;overflow-wrap:anywhere}
+.outils{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px}
+
+/* chips d'état */
+.etats{display:flex;gap:5px;flex-wrap:wrap}
+.etats button{background:none;border:1px solid var(--line);border-radius:20px;
+  padding:4px 10px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--fg-faint);font-weight:600}
+.etats button.on{border-color:currentColor}
+
+/* ─── idées ─── */
+.idee{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;
+  background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:12px 13px}
+.idee .quoi{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.idee .quand{font-size:10.5px;color:var(--fg-faint);display:block;margin-top:5px;font-family:var(--f-m)}
+.idee .actes{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+
+/* mot de la fin */
+footer{position:relative;z-index:2;max-width:900px;margin:0 auto;
+  padding:8px var(--gd) 26px var(--g);font-size:11px;color:var(--fg-faint);font-family:var(--f-m)}
+
+/* le petit mot qui passe */
+#mot{position:fixed;left:50%;transform:translateX(-50%) translateY(-24px);z-index:150;
+  top:calc(14px + var(--haut));background:var(--surface);border:1px solid var(--line-fort);
+  border-radius:10px;padding:11px 16px;font-size:13px;max-width:min(420px,88vw);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
+#mot.vu{opacity:1;transform:translateX(-50%) translateY(0)}
+#mot.bien{border-color:var(--vert);color:var(--vert)}
+#mot.mal{border-color:var(--rouge);color:var(--rouge)}
+</style>
+</head>
+<body>
+
+<!-- ══════════ LE VERROU ══════════ -->
+<div id="verrou">
+  <div class="marque">LE QG</div>
+  <div class="dit" id="v-dit">Ton code</div>
+  <div class="points" id="v-points"><i></i><i></i><i></i><i></i></div>
+  <div class="clavier" id="v-clavier"></div>
+  <div class="err" id="v-err"></div>
+</div>
+
+<!-- ══════════ LA PAGE ══════════ -->
+<div id="appli" hidden>
+
+<header>
+  <div class="tete">
+    <h1>LE QG</h1>
+    <div class="date"><b id="h-jour">—</b><span id="h-heure">—</span></div>
+  </div>
+</header>
+
+<nav>
+  <button type="button" data-z="jour" class="on"><span class="ic">◉</span><span>Aujourd'hui</span></button>
+  <button type="button" data-z="contenus"><span class="ic">▶</span><span>Contenus</span></button>
+  <button type="button" data-z="projets"><span class="ic">◆</span><span>Projets</span></button>
+  <button type="button" data-z="idees"><span class="ic">✦</span><span>Idées</span></button>
+</nav>
+
+<main>
+
+  <!-- ─── AUJOURD'HUI ─── -->
+  <section id="z-jour" class="on">
+    <div id="auj-contenu"></div>
+
+    <div class="bloc">
+      <h2>LA JOURNÉE</h2>
+      <p class="sous">Les tâches s'enchaînent toutes seules à partir de ton heure de départ</p>
+
+      <div class="barre">
+        <label for="dispo">Dispo à partir de</label>
+        <input id="dispo" type="time" value="18:00" />
+        <span class="recap" id="recap"></span>
+      </div>
+
+      <form class="ajout" id="f-tache">
+        <input id="t-texte" type="text" placeholder="Nouvelle tâche" maxlength="400" required />
+        <select id="t-prio">
+          <option value="1">Urgent</option>
+          <option value="2" selected>Normal</option>
+          <option value="3">Plus tard</option>
+        </select>
+        <input id="t-duree" type="number" min="5" step="5" value="30" aria-label="Minutes" />
+        <button type="submit" class="btn plein">Ajouter</button>
+      </form>
+
+      <ul class="liste" id="taches"></ul>
+      <div class="vide" id="taches-vide" hidden><span class="ic">◉</span>Rien à faire. Profites-en.</div>
+    </div>
+  </section>
+
+  <!-- ─── CONTENUS ─── -->
+  <section id="z-contenus">
+    <div class="bloc">
+      <h2>LES CONTENUS</h2>
+      <p class="sous">Une fiche par vidéo : le hook, le script entier, et où elle en est</p>
+
+      <div class="barre">
+        <div class="etats" id="filtre-etat"></div>
+        <span class="recap" id="c-recap" style="margin-left:auto"></span>
+      </div>
+
+      <form class="ajout" id="f-contenu">
+        <input id="c-titre" type="text" placeholder="Titre de la vidéo" maxlength="300" required />
+        <input id="c-jour" type="date" aria-label="Date de sortie" required />
+        <button type="submit" class="btn plein">Créer la fiche</button>
+      </form>
+
+      <div id="contenus"></div>
+      <div class="vide" id="contenus-vide" hidden><span class="ic">▶</span>Aucune fiche pour ce filtre.</div>
+    </div>
+  </section>
+
+  <!-- ─── PROJETS ─── -->
+  <section id="z-projets">
+    <div class="bloc">
+      <h2>LES PROJETS</h2>
+      <p class="sous">Chacun avec sa prochaine action — c'est la seule ligne qui compte</p>
+
+      <form class="ajout solo" id="f-projet">
+        <input id="p-nom" type="text" placeholder="Nouveau projet" maxlength="200" required />
+        <button type="submit" class="btn">Ajouter</button>
+      </form>
+
+      <div id="projets"></div>
+      <div class="vide" id="projets-vide" hidden><span class="ic">◆</span>Aucun projet.</div>
+    </div>
+  </section>
+
+  <!-- ─── IDÉES ─── -->
+  <section id="z-idees">
+    <div class="bloc vedette">
+      <h2>LA BOÎTE D'ENTRÉE</h2>
+      <p class="sous">Balance l'idée, tu trieras plus tard</p>
+      <form class="ajout solo" id="f-idee">
+        <input id="i-texte" type="text" placeholder="Une idée qui passe…" maxlength="600" required />
+        <button type="submit" class="btn">Garder</button>
+      </form>
+    </div>
+
+    <div class="bloc">
+      <h2>À TRIER</h2>
+      <p class="sous">Chaque idée part en contenu ou en projet, ou dégage</p>
+      <ul class="liste" id="idees"></ul>
+      <div class="vide" id="idees-vide" hidden><span class="ic">✦</span>Boîte vide. Rare.</div>
+    </div>
+  </section>
+
+</main>
+
+<footer id="pied">—</footer>
+</div>
+
+<div id="mot"></div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   LE QG — le deuxième cerveau de Tomuss Production
+   Page autonome : elle ne dépend ni du site ni du dashboard.
+   ══════════════════════════════════════════════════════════════ */
+
+const SB_URL = 'https://kmsimclzeitnnbbemeij.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imttc2ltY2x6ZWl0bm5iYmVtZWlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk0Nzc1NzYsImV4cCI6MjA5NTA1MzU3Nn0.w9uNRA5g37SBgB9wvE-iSIrWcYLIU8jcw27cEwAM7mg';
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+
+const $  = id => document.getElementById(id);
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c;
+                            if (txt != null) e.textContent = txt; return e; };
+const pad = n => String(n).padStart(2, '0');
+
+let minuteur = null;
+function mot(texte, genre) {
+  const m = $('mot');
+  m.textContent = texte;
+  m.className = 'vu' + (genre ? ' ' + genre : '');
+  clearTimeout(minuteur);
+  minuteur = setTimeout(() => { m.className = ''; }, 2600);
+}
+const rate = (quoi, e) => mot(quoi + ' : ' + (e && e.message ? e.message : 'échec'), 'mal');
+const neuf = p => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ─── les dates, sans surprise de fuseau ─── */
+const aujIso = () => { const d = new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+function dateFr(iso, court) {
+  const p = String(iso || '').split('-');
+  if (p.length !== 3) return '';
+  const d = new Date(+p[0], +p[1] - 1, +p[2]);
+  if (isNaN(d)) return '';
+  return court ? (p[2].replace(/^0/, '') + ' ' + MOIS[+p[1] - 1].slice(0, 4) + '.')
+               : (JOURS[d.getDay()] + ' ' + p[2].replace(/^0/, '') + ' ' + MOIS[+p[1] - 1]);
+}
+
+/* ══════════════ LE VERROU ══════════════
+   Le code barre la page, pas la base : la clé publique Supabase est
+   dans le source, comme sur le dashboard. C'est un verrou de porte,
+   pas un coffre-fort. */
+const CLE_CODE = 'qg_code', CLE_OK = 'qg_ouvert';
+let codeVrai = null, saisie = '', creation = false;
+
+const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+function peindrePoints(faux) {
+  const z = $('v-points');
+  z.className = 'points' + (faux ? ' faux' : '');
+  [...z.children].forEach((i, n) => { i.className = n < saisie.length ? 'plein' : ''; });
+}
+
+function clavier() {
+  const z = $('v-clavier');
+  ['1','2','3','4','5','6','7','8','9','','0','←'].forEach(c => {
+    const b = el('button', c === '' ? 'vide' : (c === '←' ? 'eff' : ''), c);
+    b.type = 'button';
+    if (c === '') { b.disabled = true; }
+    else b.onclick = () => taper(c);
+    z.appendChild(b);
+  });
+}
+
+function taper(c) {
+  $('v-err').textContent = '';
+  if (c === '←') { saisie = saisie.slice(0, -1); peindrePoints(); return; }
+  if (saisie.length >= 4) return;
+  saisie += c;
+  peindrePoints();
+  if (saisie.length === 4) setTimeout(valider, 120);
+}
+
+async function valider() {
+  if (creation) {
+    codeVrai = saisie;
+    const { error } = await sb.from('site_settings')
+      .upsert({ key: CLE_CODE, value: { code: codeVrai } }, { onConflict: 'key' });
+    if (error) { $('v-err').textContent = "Code non enregistré : " + error.message;
+                 saisie = ''; peindrePoints(); return; }
+    ecrire(CLE_OK, codeVrai);
+    ouvrir();
+    return;
+  }
+  if (saisie === codeVrai) { ecrire(CLE_OK, codeVrai); ouvrir(); return; }
+  peindrePoints(true);
+  $('v-err').textContent = 'Pas le bon code.';
+  setTimeout(() => { saisie = ''; peindrePoints(); }, 420);
+}
+
+function ouvrir() {
+  $('verrou').hidden = true;
+  $('verrou').style.display = 'none';
+  $('appli').hidden = false;
+  demarrer();
+}
+
+async function verrouiller() {
+  clavier();
+  const { data, error } = await sb.from('site_settings').select('value').eq('key', CLE_CODE).limit(1);
+  if (error) { $('v-dit').textContent = "La base ne répond pas. Vérifie ta connexion.";
+               $('v-err').textContent = error.message; return; }
+  const v = data && data[0] && data[0].value;
+  codeVrai = v ? (typeof v === 'string' ? v : v.code) : null;
+
+  if (!codeVrai) {
+    creation = true;
+    $('v-dit').textContent = "Première fois : choisis ton code à 4 chiffres. Il servira sur tous tes appareils.";
+    return;
+  }
+  if (lire(CLE_OK) === codeVrai) { ouvrir(); return; }
+  $('v-dit').textContent = 'Ton code';
+}
+
+/* ══════════════ LES ONGLETS ══════════════ */
+function onglet(z) {
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('on', s.id === 'z-' + z));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.z === z));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => onglet(b.dataset.z); });
+
+/* ══════════════ LES DONNÉES ══════════════ */
+let T = [], I = [], C = [], P = [];
+
+const ETATS = {
+  idee:   { t: 'Idée',   c: 'var(--fg-faint)' },
+  ecrit:  { t: 'Écrit',  c: 'var(--bleu)' },
+  tourne: { t: 'Tourné', c: 'var(--or)' },
+  monte:  { t: 'Monté',  c: 'var(--cyan)' },
+  poste:  { t: 'Posté',  c: 'var(--vert)' }
+};
+const ETATS_P = {
+  idee:     { t: 'Idée',     c: 'var(--fg-faint)' },
+  en_cours: { t: 'En cours', c: 'var(--cyan)' },
+  en_pause: { t: 'En pause', c: 'var(--or)' },
+  fini:     { t: 'Fini',     c: 'var(--vert)' }
+};
+const GENRES = { client: 'Client', produit: 'Produit', contenu: 'Contenu', perso: 'Perso' };
+
+async function charger() {
+  const h = lire('qg_dispo'); if (h) $('dispo').value = h;
+
+  const [a, b, c, p, s] = await Promise.all([
+    sb.from('qg_taches').select('*').order('ordre'),
+    sb.from('qg_idees').select('*').order('created_at', { ascending: false }),
+    sb.from('qg_contenus').select('*').order('jour'),
+    sb.from('qg_projets').select('*').order('ordre'),
+    sb.from('site_settings').select('value').eq('key', 'qg_dispo').limit(1)
+  ]);
+
+  if (a.error) rate('Tâches', a.error);   else T = a.data || [];
+  if (b.error) rate('Idées', b.error);    else I = b.data || [];
+  if (c.error) rate('Contenus', c.error); else C = c.data || [];
+  if (p.error) rate('Projets', p.error);  else P = p.data || [];
+
+  const reg = !s.error && s.data && s.data[0] && s.data[0].value;
+  const hh = reg && (typeof reg === 'string' ? reg : reg.h);
+  if (hh) { $('dispo').value = hh; ecrire('qg_dispo', hh); }
+
+  peindreTout();
+}
+
+function peindreTout() {
+  peindreTaches();
+  peindreContenus();
+  peindreProjets();
+  peindreIdees();
+  peindreAujContenu();
+  const n = T.filter(t => !t.fait).length;
+  const s = (x, mot) => x + ' ' + mot + (x > 1 ? 's' : '');
+  $('pied').textContent = 'Tomuss Production · ' + s(C.length, 'contenu') + ' · '
+    + s(P.length, 'projet') + ' · ' + s(I.length, 'idée') + ' · '
+    + n + (n > 1 ? ' tâches ouvertes' : ' tâche ouverte');
+}
+
+/* ══════════════ AUJOURD'HUI : le contenu du jour ══════════════ */
+function peindreAujContenu() {
+  const host = $('auj-contenu');
+  host.innerHTML = '';
+  const iso = aujIso();
+  const duJour = C.filter(c => c.jour === iso);
+  if (!duJour.length) return;
+
+  duJour.forEach(c => {
+    const b = el('div', 'bloc vedette');
+    b.appendChild(el('h2', null, 'CE SOIR, 18H'));
+    b.appendChild(el('p', 'sous', c.titre || 'Sans titre'));
+    if (c.hook) { const h = el('div', 'champ');
+      h.appendChild(el('h5', null, 'Le hook')); h.appendChild(el('div', 'hook', c.hook));
+      b.appendChild(h); }
+    const o = el('div', 'outils');
+    const v = el('button', 'btn pt', 'Voir le script entier'); v.type = 'button';
+    v.onclick = () => { ouvrirFiche(c.id); onglet('contenus'); };
+    o.appendChild(v);
+    if (c.script) {
+      const cp = el('button', 'btn pt creux', 'Copier le script'); cp.type = 'button';
+      cp.onclick = () => copier((c.hook ? c.hook + '\n\n' : '') + c.script, cp);
+      o.appendChild(cp);
+    }
+    b.appendChild(o);
+    host.appendChild(b);
+  });
+}
+
+async function copier(texte, bouton) {
+  const avant = bouton.textContent;
+  try { await navigator.clipboard.writeText(texte); bouton.textContent = 'Copié'; }
+  catch (e) { bouton.textContent = 'Copie refusée'; }
+  setTimeout(() => { bouton.textContent = avant; }, 1700);
+}
+
+/* ══════════════ LES TÂCHES ══════════════ */
+const hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440;
+                    return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+const parseH = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim());
+                      return m ? (+m[1] * 60 + +m[2]) : 18 * 60; };
+const PRIO = { 1: { t: 'Urgent', c: 'var(--rouge)' }, 2: { t: 'Normal', c: 'var(--or)' },
+               3: { t: 'Plus tard', c: 'var(--fg-faint)' } };
+
+const restantes = () => T.filter(t => !t.fait)
+  .sort((x, y) => (x.ordre - y.ordre) || String(x.id).localeCompare(String(y.id)));
+
+function peindreTaches() {
+  const host = $('taches');
+  host.innerHTML = '';
+  const reste = restantes(), faites = T.filter(t => t.fait);
+  $('taches-vide').hidden = T.length > 0;
+
+  let h = parseH($('dispo').value); const debut = h;
+  reste.forEach((t, i) => {
+    if (t.heure) h = parseH(t.heure);
+    host.appendChild(ligneTache(t, hhmm(h), !!t.heure, i, reste.length));
+    h += Number(t.duree) || 30;
+  });
+  faites.forEach(t => host.appendChild(ligneTache(t, null, false, -1, 0)));
+
+  const tot = h - debut;
+  $('recap').textContent = reste.length
+    ? reste.length + (reste.length > 1 ? ' tâches · ' : ' tâche · ')
+      + Math.floor(tot / 60) + 'h' + pad(tot % 60) + ' · fini vers ' + hhmm(h)
+    : '';
+  brancherGlisser();
+}
+
+function ligneTache(t, heure, fixe, i, total) {
+  const li = el('li', 't' + (t.fait ? ' fait' : ''));
+  li.dataset.id = t.id;
+  const p = PRIO[t.prio] || PRIO[2];
+
+  const g = el('span', 'grip', '⠿'); g.title = 'Déplacer';
+
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.checked = !!t.fait;
+  cb.onchange = () => majTache(t.id, { fait: cb.checked });
+
+  const th = el('span', 'hh' + (fixe ? ' fixe' : ''), heure || '');
+  if (!t.fait) {
+    th.title = "Toucher pour fixer l'heure";
+    th.onclick = () => {
+      if (th.querySelector('input')) return;
+      const inp = document.createElement('input');
+      inp.type = 'time'; inp.value = heure || '18:00';
+      th.textContent = ''; th.appendChild(inp); inp.focus();
+      inp.onchange = () => majTache(t.id, { heure: inp.value || null });
+      inp.onblur = () => peindreTaches();
+    };
+  }
+
+  const txt = el('span', 'txt', t.texte);
+
+  const meta = el('span', 'meta');
+  if (!t.fait) {
+    const fl = el('span', 'fl');
+    const up = el('button', null, '▲'); up.type = 'button'; up.disabled = i === 0;
+    const dn = el('button', null, '▼'); dn.type = 'button'; dn.disabled = i === total - 1;
+    up.onclick = () => bouger(t.id, -1);
+    dn.onclick = () => bouger(t.id, 1);
+    fl.append(up, dn); meta.appendChild(fl);
+  }
+  const pil = el('span', 'pastille', p.t); pil.style.color = p.c;
+  const mn = el('span', 'min', (Number(t.duree) || 30) + ' min');
+  const x = el('button', 'x', '×'); x.type = 'button'; x.title = 'Supprimer';
+  x.onclick = () => supprTache(t.id);
+  meta.append(pil, mn, x);
+
+  li.append(g, cb, th, txt, meta);
+  return li;
+}
+
+async function majTache(id, patch) {
+  const t = T.find(x => x.id === id); if (!t) return;
+  Object.assign(t, patch);
+  peindreTaches();
+  const { error } = await sb.from('qg_taches').update(patch).eq('id', id);
+  if (error) rate('Tâche', error);
+}
+
+async function supprTache(id) {
+  T = T.filter(x => x.id !== id);
+  peindreTaches();
+  const { error } = await sb.from('qg_taches').delete().eq('id', id);
+  if (error) rate('Suppression', error);
+}
+
+async function bouger(id, sens) {
+  const r = restantes();
+  const i = r.findIndex(t => t.id === id), j = i + sens;
+  if (i < 0 || j < 0 || j >= r.length) return;
+  [r[i], r[j]] = [r[j], r[i]];
+  await enregistrerOrdre(r);
+}
+
+async function enregistrerOrdre(liste) {
+  liste.forEach((t, n) => { t.ordre = (n + 1) * 10; });
+  peindreTaches();
+  const lignes = liste.map(t => ({ id: t.id, texte: t.texte, prio: t.prio, duree: t.duree,
+                                   heure: t.heure, ordre: t.ordre, fait: t.fait }));
+  const { error } = await sb.from('qg_taches').upsert(lignes, { onConflict: 'id' });
+  if (error) rate('Ordre', error);
+}
+
+/* la poignée : on écoute le document, pas la poignée — sinon le
+   déplacement du nœud coupe la capture du pointeur et le glisser meurt */
+function brancherGlisser() {
+  const host = $('taches');
+  host.querySelectorAll('.t').forEach(li => {
+    if (li.classList.contains('fait')) return;
+    const g = li.querySelector('.grip');
+    if (!g) return;
+    g.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      li.classList.add('drag');
+      const bouge = ev => {
+        const sous = document.elementFromPoint(ev.clientX, ev.clientY);
+        const cible = sous && sous.closest('.t');
+        if (!cible || cible === li || cible.classList.contains('fait')) return;
+        const r = cible.getBoundingClientRect();
+        cible.parentNode.insertBefore(li, ev.clientY > r.top + r.height / 2 ? cible.nextSibling : cible);
+      };
+      const fini = () => {
+        document.removeEventListener('pointermove', bouge);
+        document.removeEventListener('pointerup', fini);
+        document.removeEventListener('pointercancel', fini);
+        li.classList.remove('drag');
+        const ids = [...host.querySelectorAll('.t')]
+          .filter(e => !e.classList.contains('fait')).map(e => e.dataset.id);
+        enregistrerOrdre(ids.map(id => T.find(t => t.id === id)).filter(Boolean));
+      };
+      document.addEventListener('pointermove', bouge);
+      document.addEventListener('pointerup', fini);
+      document.addEventListener('pointercancel', fini);
+    });
+  });
+}
+
+$('f-tache').onsubmit = async e => {
+  e.preventDefault();
+  const texte = $('t-texte').value.trim(); if (!texte) return;
+  const t = { id: neuf('t'), texte, prio: +$('t-prio').value || 2,
+              duree: +$('t-duree').value || 30, heure: null,
+              ordre: Math.max(0, ...T.map(x => x.ordre || 0)) + 10, fait: false };
+  T.push(t); $('t-texte').value = ''; peindreTaches();
+  const { error } = await sb.from('qg_taches').insert(t);
+  if (error) rate('Tâche', error);
+};
+
+$('dispo').onchange = async () => {
+  const v = $('dispo').value || '18:00';
+  ecrire('qg_dispo', v);
+  peindreTaches();
+  const { error } = await sb.from('site_settings')
+    .upsert({ key: 'qg_dispo', value: { h: v } }, { onConflict: 'key' });
+  if (error) rate('Heure', error);
+};
+
+/* ══════════════ LES CONTENUS ══════════════ */
+let filtreEtat = 'tous';
+const ouvertes = new Set();
+
+function peindreFiltre() {
+  const z = $('filtre-etat');
+  z.innerHTML = '';
+  const liste = [['tous', 'Tous', 'var(--fg-dim)']]
+    .concat(Object.keys(ETATS).map(k => [k, ETATS[k].t, ETATS[k].c]));
+  liste.forEach(([k, t, c]) => {
+    const n = k === 'tous' ? C.length : C.filter(x => x.etat === k).length;
+    const b = el('button', filtreEtat === k ? 'on' : '', t + (n ? ' ' + n : ''));
+    b.type = 'button';
+    if (filtreEtat === k) b.style.color = c;
+    b.onclick = () => { filtreEtat = k; peindreContenus(); };
+    z.appendChild(b);
+  });
+}
+
+function ouvrirFiche(id) {
+  ouvertes.add(id);
+  peindreContenus();
+  setTimeout(() => {
+    const n = document.querySelector('[data-fiche="' + CSS.escape(id) + '"]');
+    if (n) n.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 120);
+}
+
+function peindreContenus() {
+  peindreFiltre();
+  const host = $('contenus');
+  host.innerHTML = '';
+  const iso = aujIso();
+  const vus = C.filter(c => filtreEtat === 'tous' || c.etat === filtreEtat);
+  $('contenus-vide').hidden = vus.length > 0;
+
+  const aVenir = C.filter(c => c.jour >= iso).length;
+  $('c-recap').textContent = C.length ? aVenir + ' à venir sur ' + C.length : '';
+
+  let moisVu = '';
+  vus.forEach(c => {
+    const mois = String(c.jour || '').slice(0, 7);
+    if (mois !== moisVu) {
+      moisVu = mois;
+      const p = mois.split('-');
+      const t = el('h5', 'champ', (MOIS[+p[1] - 1] || '') + ' ' + p[0]);
+      t.style.cssText = 'font-size:10px;letter-spacing:.16em;text-transform:uppercase;'
+        + 'color:var(--fg-faint);margin:20px 0 9px;font-weight:600';
+      host.appendChild(t);
+    }
+    host.appendChild(ficheContenu(c, iso));
+  });
+}
+
+function ficheContenu(c, iso) {
+  const passe = c.jour < iso && c.etat === 'poste';
+  const estOuverte = ouvertes.has(c.id);
+  const box = el('div', 'fiche' + (passe ? ' passe' : '') + (estOuverte ? ' ouverte' : ''));
+  box.dataset.fiche = c.id;
+  const E = ETATS[c.etat] || ETATS.idee;
+
+  const tete = el('div', 'fi-tete');
+  const j = el('span', 'fi-j');
+  j.appendChild(document.createTextNode(dateFr(c.jour, true)));
+  if (c.serie) j.appendChild(el('small', null, c.serie === "Calendrier de l'Avent" ? 'AVENT' : c.serie));
+  const t = el('span', 'fi-t', c.titre || 'Sans titre');
+  const pe = el('span', 'pastille fi-etat', E.t); pe.style.color = E.c;
+  const fl = el('span', 'fi-fl', estOuverte ? '−' : '+');
+  tete.append(j, t, pe, fl);
+  tete.onclick = () => {
+    if (ouvertes.has(c.id)) ouvertes.delete(c.id); else ouvertes.add(c.id);
+    box.classList.toggle('ouverte');
+    fl.textContent = box.classList.contains('ouverte') ? '−' : '+';
+  };
+
+  const corps = el('div', 'fi-corps');
+
+  /* où ça en est */
+  const ze = el('div', 'champ');
+  ze.appendChild(el('h5', null, 'Où ça en est'));
+  const chips = el('div', 'etats');
+  Object.keys(ETATS).forEach(k => {
+    const b = el('button', c.etat === k ? 'on' : '', ETATS[k].t);
+    b.type = 'button';
+    if (c.etat === k) b.style.color = ETATS[k].c;
+    b.onclick = () => majContenu(c.id, { etat: k });
+    chips.appendChild(b);
+  });
+  ze.appendChild(chips);
+  corps.appendChild(ze);
+
+  /* les champs qu'on écrit */
+  corps.appendChild(zoneTexte(c, 'hook', 'Le hook', 3, 'hook'));
+  corps.appendChild(zoneTexte(c, 'script', 'Le script entier', 10, 'script'));
+  corps.appendChild(zoneTexte(c, 'cadeau', 'Le cadeau', 2, 'petit'));
+  corps.appendChild(zoneTexte(c, 'indice', "L'indice à cacher", 2, 'petit'));
+
+  /* la date, et la sortie */
+  const zd = el('div', 'champ');
+  zd.appendChild(el('h5', null, 'La date de sortie'));
+  const di = document.createElement('input');
+  di.type = 'date'; di.value = c.jour || '';
+  di.style.maxWidth = '190px';
+  di.onchange = () => { if (di.value) majContenu(c.id, { jour: di.value }); };
+  zd.appendChild(di);
+  corps.appendChild(zd);
+
+  const o = el('div', 'outils');
+  if (c.script || c.hook) {
+    const cp = el('button', 'btn pt', 'Copier le script'); cp.type = 'button';
+    cp.onclick = () => copier((c.hook ? c.hook + '\n\n' : '') + (c.script || ''), cp);
+    o.appendChild(cp);
+  }
+  const sup = el('button', 'btn pt creux', 'Supprimer la fiche'); sup.type = 'button';
+  sup.onclick = () => supprContenu(c.id, sup);
+  o.appendChild(sup);
+  corps.appendChild(o);
+
+  box.append(tete, corps);
+  return box;
+}
+
+/* un champ de texte qui s'enregistre quand on le quitte */
+function zoneTexte(obj, cle, titre, lignes, style) {
+  const z = el('div', 'champ');
+  z.appendChild(el('h5', null, titre));
+  const ta = document.createElement('textarea');
+  ta.rows = lignes;
+  ta.value = obj[cle] || '';
+  ta.placeholder = '—';
+  ta.className = style === 'script' ? 'script' : (style === 'hook' ? 'hook' : 'petit');
+  ta.style.width = '100%';
+  /* le champ prend la hauteur de ce qu'il contient : un script long se lit
+     d'un coup, un champ vide ne mange pas l'écran */
+  const pousser = () => {
+    ta.style.height = 'auto';
+    ta.style.height = Math.max(ta.scrollHeight + 2, lignes * 22) + 'px';
+  };
+  ta.oninput = pousser;
+  requestAnimationFrame(pousser);
+  ta.onblur = () => {
+    const v = ta.value;
+    if (v === (obj[cle] || '')) return;
+    const patch = {}; patch[cle] = v;
+    if (obj.nom !== undefined) majProjet(obj.id, patch, true);
+    else majContenu(obj.id, patch, true);
+  };
+  z.appendChild(ta);
+  return z;
+}
+
+async function majContenu(id, patch, discret) {
+  const c = C.find(x => x.id === id); if (!c) return;
+  Object.assign(c, patch);
+  if (!discret) peindreContenus();
+  peindreAujContenu();
+  const { error } = await sb.from('qg_contenus').update(patch).eq('id', id);
+  if (error) rate('Contenu', error); else if (discret) mot('Enregistré', 'bien');
+}
+
+async function supprContenu(id, bouton) {
+  if (bouton.dataset.sur !== '1') {
+    bouton.dataset.sur = '1'; bouton.textContent = 'Sûr ? Retoucher pour supprimer';
+    setTimeout(() => { bouton.dataset.sur = '0'; bouton.textContent = 'Supprimer la fiche'; }, 3500);
+    return;
+  }
+  C = C.filter(x => x.id !== id); ouvertes.delete(id);
+  peindreContenus(); peindreAujContenu();
+  const { error } = await sb.from('qg_contenus').delete().eq('id', id);
+  if (error) rate('Suppression', error);
+}
+
+$('f-contenu').onsubmit = async e => {
+  e.preventDefault();
+  const titre = $('c-titre').value.trim(), jour = $('c-jour').value;
+  if (!titre || !jour) return;
+  const c = { id: neuf('c'), jour, titre, hook: '', script: '', etat: 'idee',
+              reseaux: 'IG,TT,YT', serie: '', cadeau: '', indice: '' };
+  C.push(c); C.sort((a, b) => String(a.jour).localeCompare(String(b.jour)));
+  $('c-titre').value = '';
+  ouvertes.add(c.id);
+  peindreContenus(); peindreAujContenu();
+  const { error } = await sb.from('qg_contenus').insert(c);
+  if (error) rate('Contenu', error); else mot('Fiche créée', 'bien');
+};
+
+/* ══════════════ LES PROJETS ══════════════ */
+const projOuverts = new Set();
+
+function peindreProjets() {
+  const host = $('projets');
+  host.innerHTML = '';
+  $('projets-vide').hidden = P.length > 0;
+  const rang = { en_cours: 0, idee: 1, en_pause: 2, fini: 3 };
+  [...P].sort((a, b) => (rang[a.etat] - rang[b.etat]) || (a.ordre - b.ordre))
+        .forEach(p => host.appendChild(ficheProjet(p)));
+}
+
+function ficheProjet(p) {
+  const estOuvert = projOuverts.has(p.id);
+  const box = el('div', 'fiche' + (p.etat === 'fini' ? ' passe' : '') + (estOuvert ? ' ouverte' : ''));
+  const E = ETATS_P[p.etat] || ETATS_P.en_cours;
+
+  const tete = el('div', 'fi-tete');
+  const g = el('span', 'fi-j', GENRES[p.genre] || 'Perso');
+  if (p.echeance) g.appendChild(el('small', null, dateFr(p.echeance, true)));
+  const t = el('span', 'fi-t');
+  t.appendChild(el('strong', null, p.nom));
+  if (p.prochaine) { const s = el('small', null, p.prochaine);
+    s.style.cssText = 'display:block;font-size:12px;color:var(--fg-faint);margin-top:3px;font-weight:400';
+    t.appendChild(s); }
+  const pe = el('span', 'pastille fi-etat', E.t); pe.style.color = E.c;
+  const fl = el('span', 'fi-fl', estOuvert ? '−' : '+');
+  tete.append(g, t, pe, fl);
+  tete.onclick = () => {
+    if (projOuverts.has(p.id)) projOuverts.delete(p.id); else projOuverts.add(p.id);
+    box.classList.toggle('ouverte');
+    fl.textContent = box.classList.contains('ouverte') ? '−' : '+';
+  };
+
+  const corps = el('div', 'fi-corps');
+
+  const ze = el('div', 'champ');
+  ze.appendChild(el('h5', null, 'Où ça en est'));
+  const chips = el('div', 'etats');
+  Object.keys(ETATS_P).forEach(k => {
+    const b = el('button', p.etat === k ? 'on' : '', ETATS_P[k].t);
+    b.type = 'button';
+    if (p.etat === k) b.style.color = ETATS_P[k].c;
+    b.onclick = () => majProjet(p.id, { etat: k });
+    chips.appendChild(b);
+  });
+  ze.appendChild(chips);
+  corps.appendChild(ze);
+
+  const zg = el('div', 'champ');
+  zg.appendChild(el('h5', null, 'Quel genre'));
+  const chg = el('div', 'etats');
+  Object.keys(GENRES).forEach(k => {
+    const b = el('button', p.genre === k ? 'on' : '', GENRES[k]);
+    b.type = 'button';
+    if (p.genre === k) b.style.color = 'var(--cyan)';
+    b.onclick = () => majProjet(p.id, { genre: k });
+    chg.appendChild(b);
+  });
+  zg.appendChild(chg);
+  corps.appendChild(zg);
+
+  corps.appendChild(zoneTexte(p, 'prochaine', 'La prochaine action', 2, 'hook'));
+  corps.appendChild(zoneTexte(p, 'notes', 'Les notes', 6, 'script'));
+
+  const zd = el('div', 'champ');
+  zd.appendChild(el('h5', null, "L'échéance"));
+  const di = document.createElement('input');
+  di.type = 'date'; di.value = p.echeance || ''; di.style.maxWidth = '190px';
+  di.onchange = () => majProjet(p.id, { echeance: di.value || null });
+  zd.appendChild(di);
+  corps.appendChild(zd);
+
+  const o = el('div', 'outils');
+  const sup = el('button', 'btn pt creux', 'Supprimer le projet'); sup.type = 'button';
+  sup.onclick = () => supprProjet(p.id, sup);
+  o.appendChild(sup);
+  corps.appendChild(o);
+
+  box.append(tete, corps);
+  return box;
+}
+
+async function majProjet(id, patch, discret) {
+  const p = P.find(x => x.id === id); if (!p) return;
+  Object.assign(p, patch);
+  if (!discret) peindreProjets();
+  const { error } = await sb.from('qg_projets').update(patch).eq('id', id);
+  if (error) rate('Projet', error); else if (discret) mot('Enregistré', 'bien');
+}
+
+async function supprProjet(id, bouton) {
+  if (bouton.dataset.sur !== '1') {
+    bouton.dataset.sur = '1'; bouton.textContent = 'Sûr ? Retoucher pour supprimer';
+    setTimeout(() => { bouton.dataset.sur = '0'; bouton.textContent = 'Supprimer le projet'; }, 3500);
+    return;
+  }
+  P = P.filter(x => x.id !== id); projOuverts.delete(id);
+  peindreProjets();
+  const { error } = await sb.from('qg_projets').delete().eq('id', id);
+  if (error) rate('Suppression', error);
+}
+
+$('f-projet').onsubmit = async e => {
+  e.preventDefault();
+  const nom = $('p-nom').value.trim(); if (!nom) return;
+  const p = { id: neuf('p'), nom, genre: 'perso', etat: 'idee', prochaine: '',
+              echeance: null, notes: '', ordre: Math.max(0, ...P.map(x => x.ordre || 0)) + 10 };
+  P.push(p); $('p-nom').value = '';
+  projOuverts.add(p.id);
+  peindreProjets();
+  const { error } = await sb.from('qg_projets').insert(p);
+  if (error) rate('Projet', error); else mot('Projet ajouté', 'bien');
+};
+
+/* ══════════════ LES IDÉES ══════════════ */
+function peindreIdees() {
+  const host = $('idees');
+  host.innerHTML = '';
+  $('idees-vide').hidden = I.length > 0;
+  I.forEach(i => {
+    const li = el('li', 'idee');
+    const q = el('div', 'quoi', i.texte);
+    q.appendChild(el('span', 'quand', i.created_at
+      ? new Date(i.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''));
+
+    const a = el('div', 'actes');
+    const vc = el('button', 'btn pt creux', '→ Contenu'); vc.type = 'button';
+    vc.title = 'En faire une fiche vidéo';
+    vc.onclick = () => ideeVersContenu(i);
+    const vp = el('button', 'btn pt creux', '→ Projet'); vp.type = 'button';
+    vp.title = 'En faire un projet';
+    vp.onclick = () => ideeVersProjet(i);
+    const x = el('button', 'x', '×'); x.type = 'button';
+    x.onclick = () => supprIdee(i.id);
+    a.append(vc, vp, x);
+
+    li.append(q, a);
+    host.appendChild(li);
+  });
+}
+
+$('f-idee').onsubmit = async e => {
+  e.preventDefault();
+  const texte = $('i-texte').value.trim(); if (!texte) return;
+  const i = { id: neuf('i'), texte };
+  I.unshift(i); $('i-texte').value = ''; peindreIdees();
+  const { error } = await sb.from('qg_idees').insert(i);
+  if (error) rate('Idée', error); else mot('Gardée', 'bien');
+};
+
+async function supprIdee(id) {
+  I = I.filter(x => x.id !== id);
+  peindreIdees();
+  const { error } = await sb.from('qg_idees').delete().eq('id', id);
+  if (error) rate('Suppression', error);
+}
+
+/* une idée devient une fiche, datée du prochain jour libre */
+async function ideeVersContenu(i) {
+  const pris = new Set(C.map(c => c.jour));
+  const d = new Date(); let jour = aujIso();
+  for (let n = 0; n < 400; n++) {
+    const essai = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    if (!pris.has(essai) && essai >= aujIso()) { jour = essai; break; }
+    d.setDate(d.getDate() + 1);
+  }
+  const c = { id: neuf('c'), jour, titre: i.texte, hook: '', script: '', etat: 'idee',
+              reseaux: 'IG,TT,YT', serie: '', cadeau: '', indice: '' };
+  C.push(c); C.sort((a, b) => String(a.jour).localeCompare(String(b.jour)));
+  ouvertes.add(c.id);
+  const { error } = await sb.from('qg_contenus').insert(c);
+  if (error) { rate('Contenu', error); return; }
+  await supprIdee(i.id);
+  peindreTout();
+  mot('Fiche créée le ' + dateFr(jour, true), 'bien');
+  onglet('contenus');
+}
+
+async function ideeVersProjet(i) {
+  const p = { id: neuf('p'), nom: i.texte, genre: 'perso', etat: 'idee', prochaine: '',
+              echeance: null, notes: '', ordre: Math.max(0, ...P.map(x => x.ordre || 0)) + 10 };
+  P.push(p); projOuverts.add(p.id);
+  const { error } = await sb.from('qg_projets').insert(p);
+  if (error) { rate('Projet', error); return; }
+  await supprIdee(i.id);
+  peindreTout();
+  mot('Projet créé', 'bien');
+  onglet('projets');
+}
+
+/* ══════════════ L'HORLOGE ET LE DÉPART ══════════════ */
+function horloge() {
+  const d = new Date();
+  $('h-jour').textContent = dateFr(aujIso());
+  $('h-heure').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+function demarrer() {
+  $('c-jour').value = aujIso();
+  horloge();
+  setInterval(horloge, 20000);
+  charger();
+  /* au retour sur la page après un moment, on relit la base */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
+}
+
+verrouiller();
+</script>
+</body>
+</html>

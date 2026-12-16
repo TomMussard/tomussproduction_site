@@ -631,3 +631,28 @@ body.nav-open { overflow: hidden; }
 }
 
 /* curseur classique */
+
+/* ── Bonnet de Noël posé sur le logo ──────────────────────────────────────
+   Positionné en haut à gauche du logo, légèrement penché, comme s'il le
+   portait. Purement décoratif : jamais cliquable, jamais lu à voix haute. */
+.logo .bonnet {
+  position: absolute;
+  left: 7px;
+  top: -12px;
+  width: 32px;
+  height: auto;
+  transform: rotate(-18deg);
+  transform-origin: 70% 80%;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 7px rgba(0, 0, 0, .55));
+}
+@media (max-width: 880px) {
+  .logo .bonnet { width: 18px; left: 4px; top: -6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .logo .bonnet { animation: bonnet-pose .7s cubic-bezier(.22,1.2,.36,1) both; }
+}
+@keyframes bonnet-pose {
+  from { transform: rotate(-52deg) translateY(-18px); opacity: 0; }
+  to   { transform: rotate(-18deg) translateY(0);     opacity: 1; }
+}

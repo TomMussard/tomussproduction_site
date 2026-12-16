@@ -1,3 +1,17 @@
+// ── Bonnet de Noël sur le logo ─────────────────────────────────────────────
+// Vectoriel, posé par-dessus le logo sans y toucher. Saisonnier : il se met
+// tout seul le 1er décembre et s'en va après le 6 janvier.
+window.bonnetNoel = function () {
+  var d = new Date(), m = d.getMonth(), j = d.getDate();
+  if (!((m === 11) || (m === 0 && j <= 6))) return '';
+  return '<svg class="bonnet" viewBox="0 0 100 92" aria-hidden="true" focusable="false">'
+    +   '<path d="M80 70 C 78 42, 60 12, 28 14 C 30 36, 26 54, 20 70 Z" fill="#D7263D"/>'
+    +   '<path d="M80 70 C 78 48, 66 24, 44 16 C 52 36, 56 54, 54 70 Z" fill="#A81428"/>'
+    +   '<rect x="10" y="60" width="78" height="21" rx="10.5" fill="#FBF7F0"/>'
+    +   '<circle cx="24" cy="14" r="13" fill="#FBF7F0"/>'
+    + '</svg>';
+};
+
 // ── Loading screen ─────────────────────────────────────────────────────────
 ;(function() {
   if (location.pathname.indexOf('/dashboard') !== -1) return;
@@ -57,6 +71,7 @@ window.renderNav = function(active) {
     <nav class="nav">
       <a class="logo" href="/">
         <img src="uploads/Plan de travail 5logotomussprod.svg" alt="Tomuss Production" class="logo-img" />
+        ${window.bonnetNoel ? window.bonnetNoel() : ''}
       </a>
       <ul class="nav-links">
         ${items.map(i => `<li><a href="${i.href}" class="${i.key===active?'active':''}">${i.label}</a></li>`).join('')}

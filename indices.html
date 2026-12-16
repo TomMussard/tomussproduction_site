@@ -451,17 +451,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
      Une ligne par jour. "cadeau" est optionnel : si tu le laisses vide, la
      case affiche juste le sujet. "lien" est optionnel aussi.
   ────────────────────────────────────────────────────────────────────────── */
-  const EPISODES = [
-    {
-      jour: 15,
-      titre: '3 techniques que Squeezie, Inoxtag et Joyca utilisent pour te garder',
-      cadeau: "Le rush brut de l'épisode, à monter toi-même",
-      detail: 'Casser le rythme, le jump cut, les plans de réaction. Télécharge le rush, applique les trois, poste ton montage sur le Discord et je le corrige.'
-    }
-  ];
+  /* Vide tant qu'un cadeau n'a pas vraiment été mis en ligne : la section
+     entière disparaît toute seule. On n'annonce que ce qui existe. */
+  const EPISODES = [];
 
   /* Lien d'invitation Discord */
-  const DISCORD = 'https://discord.gg/TON-LIEN';
+  const DISCORD = 'https://discord.gg/uv6qZ3E8Ee';
 
   /* Date et heure de la révélation */
   const REVEAL = new Date('2026-12-25T18:00:00+01:00');
